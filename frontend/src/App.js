@@ -1,54 +1,883 @@
-import { useEffect } from "react";
-import "./App.css";
-import { BrowserRouter, Routes, Route } from "react-router-dom";
-import axios from "axios";
+import React, { useState, useEffect } from 'react';
+import { BrowserRouter as Router, Routes, Route, Navigate, useNavigate } from 'react-router-dom';
+import axios from 'axios';
+import { Button } from './components/ui/button';
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from './components/ui/card';
+import { Input } from './components/ui/input';
+import { Label } from './components/ui/label';
+import { Textarea } from './components/ui/textarea';
+import { Badge } from './components/ui/badge';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from './components/ui/select';
+import { Checkbox } from './components/ui/checkbox';
+import { MapPin, Briefcase, Clock, Heart, Star, Building, Phone, Mail, User, ChevronRight } from 'lucide-react';
+import './App.css';
 
 const BACKEND_URL = process.env.REACT_APP_BACKEND_URL;
 const API = `${BACKEND_URL}/api`;
 
-const Home = () => {
-  const helloWorldApi = async () => {
+// Auth Context
+const AuthContext = React.createContext();
+
+const useAuth = () => {
+  const context = React.useContext(AuthContext);
+  if (!context) {
+    throw new Error('useAuth must be used within an AuthProvider');
+  }
+  return context;
+};
+
+const AuthProvider = ({ children }) => {
+  const [token, setToken] = useState(localStorage.getItem('token'));
+  const [user, setUser] = useState(JSON.parse(localStorage.getItem('user') || 'null'));
+
+  const login = (tokenData, userData) => {
+    setToken(tokenData);
+    setUser(userData);
+    localStorage.setItem('token', tokenData);
+    localStorage.setItem('user', JSON.stringify(userData));
+  };
+
+  const logout = () => {
+    setToken(null);
+    setUser(null);
+    localStorage.removeItem('token');
+    localStorage.removeItem('user');
+  };
+
+  const isAuthenticated = () => !!token;
+
+  return (
+    <AuthContext.Provider value={{ token, user, login, logout, isAuthenticated, setUser }}>
+      {children}
+    </AuthContext.Provider>
+  );
+};
+
+// API Client
+const apiClient = axios.create({
+  baseURL: API,
+});
+
+apiClient.interceptors.request.use((config) => {
+  const token = localStorage.getItem('token');
+  if (token) {
+    config.headers.Authorization = `Bearer ${token}`;
+  }
+  return config;
+});
+
+// Components
+const Header = () => {
+  const { user, logout } = useAuth();
+  const navigate = useNavigate();
+
+  return (
+    <header className="bg-white shadow-lg border-b">
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+        <div className="flex justify-between items-center py-4">
+          <div 
+            className="flex items-center space-x-2 cursor-pointer"
+            onClick={() => navigate('/')}
+          >
+            <Briefcase className="h-8 w-8 text-blue-600" />
+            <h1 className="text-2xl font-bold text-gray-900">Job Cité</h1>
+            <Badge variant="secondary" className="text-xs">Montréal</Badge>
+          </div>
+          
+          {user && (
+            <div className="flex items-center space-x-4">
+              <div className="text-sm text-gray-700">
+                Bonjour, {user.email}
+              </div>
+              <Button 
+                variant="outline" 
+                size="sm"
+                onClick={logout}
+              >
+                Déconnexion
+              </Button>
+            </div>
+          )}
+        </div>
+      </div>
+    </header>
+  );
+};
+
+const LoginForm = () => {
+  const [isLogin, setIsLogin] = useState(true);
+  const [email, setEmail] = useState('');
+  const [password, setPassword] = useState('');
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState('');
+  const { login } = useAuth();
+
+  const handleSubmit = async (e) => {
+    e.preventDefault();
+    setLoading(true);
+    setError('');
+
     try {
-      const response = await axios.get(`${API}/`);
-      console.log(response.data.message);
-    } catch (e) {
-      console.error(e, `errored out requesting / api`);
+      const endpoint = isLogin ? '/auth/login' : '/auth/register';
+      const response = await apiClient.post(endpoint, { email, password });
+      
+      login(response.data.access_token, response.data.user);
+    } catch (err) {
+      setError(err.response?.data?.detail || 'Une erreur est survenue');
+    } finally {
+      setLoading(false);
     }
   };
 
-  useEffect(() => {
-    helloWorldApi();
-  }, []);
-
   return (
-    <div>
-      <header className="App-header">
-        <a
-          className="App-link"
-          href="https://emergent.sh"
-          target="_blank"
-          rel="noopener noreferrer"
-        >
-          <img src="https://avatars.githubusercontent.com/in/1201222?s=120&u=2686cf91179bbafbc7a71bfbc43004cf9ae1acea&v=4" />
-        </a>
-        <p className="mt-5">Building something incredible ~!</p>
-      </header>
+    <div className="min-h-screen bg-gradient-to-br from-blue-50 to-indigo-100 flex items-center justify-center p-4">
+      <Card className="w-full max-w-md">
+        <CardHeader className="text-center">
+          <div className="flex justify-center mb-4">
+            <Briefcase className="h-12 w-12 text-blue-600" />
+          </div>
+          <CardTitle className="text-2xl">Job Cité</CardTitle>
+          <CardDescription>
+            {isLogin ? 'Connectez-vous à votre compte' : 'Créez votre compte'}
+          </CardDescription>
+        </CardHeader>
+        <CardContent>
+          <form onSubmit={handleSubmit} className="space-y-4">
+            <div>
+              <Label htmlFor="email">Email</Label>
+              <Input
+                id="email"
+                type="email"
+                value={email}
+                onChange={(e) => setEmail(e.target.value)}
+                required
+              />
+            </div>
+            
+            <div>
+              <Label htmlFor="password">Mot de passe</Label>
+              <Input
+                id="password"
+                type="password"
+                value={password}
+                onChange={(e) => setPassword(e.target.value)}
+                required
+              />
+            </div>
+
+            {error && (
+              <div className="text-sm text-red-600 bg-red-50 p-2 rounded">
+                {error}
+              </div>
+            )}
+
+            <Button type="submit" className="w-full" disabled={loading}>
+              {loading ? 'Chargement...' : (isLogin ? 'Se connecter' : 'Créer un compte')}
+            </Button>
+          </form>
+
+          <div className="mt-4 text-center">
+            <button
+              className="text-sm text-blue-600 hover:underline"
+              onClick={() => setIsLogin(!isLogin)}
+            >
+              {isLogin ? 'Créer un nouveau compte' : 'J\'ai déjà un compte'}
+            </button>
+          </div>
+        </CardContent>
+      </Card>
     </div>
   );
 };
 
-function App() {
+const RoleSelection = () => {
+  const { user, setUser } = useAuth();
+  const [loading, setLoading] = useState(false);
+  const navigate = useNavigate();
+
+  const selectRole = async (role) => {
+    setLoading(true);
+    try {
+      await apiClient.post('/auth/select-role', { role });
+      setUser({ ...user, role });
+      navigate('/');
+    } catch (err) {
+      console.error('Error selecting role:', err);
+    } finally {
+      setLoading(false);
+    }
+  };
+
   return (
-    <div className="App">
-      <BrowserRouter>
-        <Routes>
-          <Route path="/" element={<Home />}>
-            <Route index element={<Home />} />
-          </Route>
-        </Routes>
-      </BrowserRouter>
+    <div className="min-h-screen bg-gradient-to-br from-blue-50 to-indigo-100 flex items-center justify-center p-4">
+      <div className="max-w-4xl w-full">
+        <div className="text-center mb-8">
+          <h1 className="text-3xl font-bold text-gray-900 mb-2">Bienvenue sur Job Cité!</h1>
+          <p className="text-lg text-gray-600">Choisissez votre profil pour commencer</p>
+        </div>
+
+        <div className="grid md:grid-cols-2 gap-6">
+          <Card 
+            className="cursor-pointer hover:shadow-lg transition-shadow border-2 hover:border-blue-300"
+            onClick={() => !loading && selectRole('job_seeker')}
+          >
+            <CardHeader className="text-center">
+              <User className="h-16 w-16 text-blue-600 mx-auto mb-4" />
+              <CardTitle className="text-xl">Je cherche un emploi</CardTitle>
+              <CardDescription>
+                Trouvez des opportunités d'emploi d'entrée à Montréal
+              </CardDescription>
+            </CardHeader>
+            <CardContent>
+              <ul className="space-y-2 text-sm text-gray-600">
+                <li className="flex items-center"><ChevronRight className="h-4 w-4 mr-2 text-green-500" /> Parcourir les offres par quartier</li>
+                <li className="flex items-center"><ChevronRight className="h-4 w-4 mr-2 text-green-500" /> Postuler rapidement</li>
+                <li className="flex items-center"><ChevronRight className="h-4 w-4 mr-2 text-green-500" /> Mettre en avant vos soft skills</li>
+                <li className="flex items-center"><ChevronRight className="h-4 w-4 mr-2 text-green-500" /> Communication directe avec employeurs</li>
+              </ul>
+            </CardContent>
+          </Card>
+
+          <Card 
+            className="cursor-pointer hover:shadow-lg transition-shadow border-2 hover:border-green-300"
+            onClick={() => !loading && selectRole('employer')}
+          >
+            <CardHeader className="text-center">
+              <Building className="h-16 w-16 text-green-600 mx-auto mb-4" />
+              <CardTitle className="text-xl">Je recrute</CardTitle>
+              <CardDescription>
+                Trouvez des candidats motivés pour des postes d'entrée
+              </CardDescription>
+            </CardHeader>
+            <CardContent>
+              <ul className="space-y-2 text-sm text-gray-600">
+                <li className="flex items-center"><ChevronRight className="h-4 w-4 mr-2 text-blue-500" /> Publier des offres d'emploi</li>
+                <li className="flex items-center"><ChevronRight className="h-4 w-4 mr-2 text-blue-500" /> Gérer les candidatures</li>
+                <li className="flex items-center"><ChevronRight className="h-4 w-4 mr-2 text-blue-500" /> Évaluer les soft skills</li>
+                <li className="flex items-center"><ChevronRight className="h-4 w-4 mr-2 text-blue-500" /> Contact direct avec candidats</li>
+              </ul>
+            </CardContent>
+          </Card>
+        </div>
+
+        {loading && (
+          <div className="text-center mt-6">
+            <div className="text-gray-600">Chargement...</div>
+          </div>
+        )}
+      </div>
     </div>
   );
-}
+};
 
-export default App;
+const JobSeekerDashboard = () => {
+  const [jobs, setJobs] = useState([]);
+  const [profile, setProfile] = useState(null);
+  const [loading, setLoading] = useState(true);
+  const [filters, setFilters] = useState({ neighborhood: '', job_type: '' });
+  const [staticData, setStaticData] = useState({
+    neighborhoods: [],
+    jobTypes: [],
+    softSkills: []
+  });
+
+  useEffect(() => {
+    loadStaticData();
+    loadProfile();
+    loadJobs();
+  }, []);
+
+  useEffect(() => {
+    loadJobs();
+  }, [filters]);
+
+  const loadStaticData = async () => {
+    try {
+      const [neighborhoods, jobTypes, softSkills] = await Promise.all([
+        apiClient.get('/data/neighborhoods'),
+        apiClient.get('/data/job-types'),
+        apiClient.get('/data/soft-skills')
+      ]);
+      
+      setStaticData({
+        neighborhoods: neighborhoods.data,
+        jobTypes: jobTypes.data,
+        softSkills: softSkills.data
+      });
+    } catch (err) {
+      console.error('Error loading static data:', err);
+    }
+  };
+
+  const loadProfile = async () => {
+    try {
+      const response = await apiClient.get('/profiles/job-seeker');
+      setProfile(response.data);
+    } catch (err) {
+      if (err.response?.status !== 404) {
+        console.error('Error loading profile:', err);
+      }
+    }
+  };
+
+  const loadJobs = async () => {
+    setLoading(true);
+    try {
+      const params = new URLSearchParams();
+      if (filters.neighborhood) params.append('neighborhood', filters.neighborhood);
+      if (filters.job_type) params.append('job_type', filters.job_type);
+      
+      const response = await apiClient.get(`/jobs?${params.toString()}`);
+      setJobs(response.data);
+    } catch (err) {
+      console.error('Error loading jobs:', err);
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const applyToJob = async (jobId) => {
+    try {
+      await apiClient.post('/applications', { 
+        job_id: jobId,
+        message: "Je suis très intéressé(e) par cette opportunité!"
+      });
+      alert('Candidature envoyée avec succès!');
+      loadJobs(); // Refresh to show updated application status
+    } catch (err) {
+      alert(err.response?.data?.detail || 'Erreur lors de la candidature');
+    }
+  };
+
+  if (!profile) {
+    return <JobSeekerProfileForm onProfileCreated={setProfile} staticData={staticData} />;
+  }
+
+  return (
+    <div className="min-h-screen bg-gray-50">
+      <Header />
+      
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+        {/* Welcome Section */}
+        <div className="mb-8">
+          <h2 className="text-2xl font-bold text-gray-900 mb-2">
+            Bonjour {profile.first_name}! 👋
+          </h2>
+          <p className="text-gray-600">
+            Découvrez les opportunités d'emploi près de chez vous
+          </p>
+        </div>
+
+        {/* Filters */}
+        <Card className="mb-8">
+          <CardHeader>
+            <CardTitle className="flex items-center">
+              <MapPin className="h-5 w-5 mr-2" />
+              Filtrer les emplois
+            </CardTitle>
+          </CardHeader>
+          <CardContent>
+            <div className="grid md:grid-cols-2 gap-4">
+              <div>
+                <Label htmlFor="neighborhood">Quartier</Label>
+                <Select 
+                  value={filters.neighborhood} 
+                  onValueChange={(value) => setFilters({...filters, neighborhood: value})}
+                >
+                  <SelectTrigger>
+                    <SelectValue placeholder="Tous les quartiers" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="">Tous les quartiers</SelectItem>
+                    {staticData.neighborhoods.map((neighborhood) => (
+                      <SelectItem key={neighborhood} value={neighborhood}>
+                        {neighborhood}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </div>
+              
+              <div>
+                <Label htmlFor="job_type">Type d'emploi</Label>
+                <Select 
+                  value={filters.job_type} 
+                  onValueChange={(value) => setFilters({...filters, job_type: value})}
+                >
+                  <SelectTrigger>
+                    <SelectValue placeholder="Tous les types" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="">Tous les types</SelectItem>
+                    {staticData.jobTypes.map((jobType) => (
+                      <SelectItem key={jobType.value} value={jobType.value}>
+                        {jobType.label}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </div>
+            </div>
+          </CardContent>
+        </Card>
+
+        {/* Job Listings */}
+        {loading ? (
+          <div className="text-center py-8">
+            <div className="text-gray-600">Chargement des emplois...</div>
+          </div>
+        ) : (
+          <div className="grid gap-6">
+            {jobs.length === 0 ? (
+              <Card>
+                <CardContent className="text-center py-8">
+                  <Briefcase className="h-12 w-12 text-gray-400 mx-auto mb-4" />
+                  <p className="text-gray-600">Aucun emploi trouvé avec ces filtres.</p>
+                </CardContent>
+              </Card>
+            ) : (
+              jobs.map((job) => (
+                <Card key={job.id} className="hover:shadow-lg transition-shadow">
+                  <CardHeader>
+                    <div className="flex justify-between items-start">
+                      <div>
+                        <CardTitle className="text-xl text-gray-900">
+                          {job.title}
+                        </CardTitle>
+                        <CardDescription className="flex items-center mt-2">
+                          <Building className="h-4 w-4 mr-1" />
+                          {job.company_name || 'Entreprise'}
+                          <MapPin className="h-4 w-4 ml-4 mr-1" />
+                          {job.neighborhood}
+                        </CardDescription>
+                      </div>
+                      <Badge variant={job.job_type === 'restaurant' ? 'default' : 'secondary'}>
+                        {staticData.jobTypes.find(jt => jt.value === job.job_type)?.label || job.job_type}
+                      </Badge>
+                    </div>
+                  </CardHeader>
+                  <CardContent>
+                    <p className="text-gray-700 mb-4">{job.description}</p>
+                    
+                    <div className="flex flex-wrap gap-2 mb-4">
+                      {job.salary_range && (
+                        <Badge variant="outline" className="flex items-center">
+                          💰 {job.salary_range}
+                        </Badge>
+                      )}
+                      {job.hours_required && (
+                        <Badge variant="outline" className="flex items-center">
+                          <Clock className="h-3 w-3 mr-1" />
+                          {job.hours_required}
+                        </Badge>
+                      )}
+                    </div>
+
+                    <div className="flex justify-between items-center">
+                      <div className="text-sm text-gray-500">
+                        Publié {new Date(job.created_at).toLocaleDateString('fr-FR')}
+                      </div>
+                      
+                      <Button 
+                        onClick={() => applyToJob(job.id)}
+                        className="bg-blue-600 hover:bg-blue-700"
+                      >
+                        <Heart className="h-4 w-4 mr-2" />
+                        Postuler
+                      </Button>
+                    </div>
+                  </CardContent>
+                </Card>
+              ))
+            )}
+          </div>
+        )}
+      </div>
+    </div>
+  );
+};
+
+const JobSeekerProfileForm = ({ onProfileCreated, staticData }) => {
+  const [formData, setFormData] = useState({
+    first_name: '',
+    last_name: '',
+    phone: '',
+    neighborhoods: [],
+    soft_skills: [],
+    motivation_text: '',
+    availability_days: [],
+    availability_hours: 'flexible'
+  });
+  const [loading, setLoading] = useState(false);
+
+  const availabilityDays = [
+    { value: 'monday', label: 'Lundi' },
+    { value: 'tuesday', label: 'Mardi' },
+    { value: 'wednesday', label: 'Mercredi' },
+    { value: 'thursday', label: 'Jeudi' },
+    { value: 'friday', label: 'Vendredi' },
+    { value: 'saturday', label: 'Samedi' },
+    { value: 'sunday', label: 'Dimanche' }
+  ];
+
+  const handleSubmit = async (e) => {
+    e.preventDefault();
+    setLoading(true);
+    
+    try {
+      const response = await apiClient.post('/profiles/job-seeker', formData);
+      onProfileCreated(response.data);
+    } catch (err) {
+      alert(err.response?.data?.detail || 'Erreur lors de la création du profil');
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const toggleArrayValue = (array, value, field) => {
+    const newArray = array.includes(value)
+      ? array.filter(item => item !== value)
+      : [...array, value];
+    
+    setFormData({ ...formData, [field]: newArray });
+  };
+
+  return (
+    <div className="min-h-screen bg-gray-50">
+      <Header />
+      
+      <div className="max-w-3xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+        <Card>
+          <CardHeader>
+            <CardTitle className="text-2xl">Créez votre profil</CardTitle>
+            <CardDescription>
+              Dites-nous en plus sur vous pour que les employeurs puissent vous découvrir
+            </CardDescription>
+          </CardHeader>
+          <CardContent>
+            <form onSubmit={handleSubmit} className="space-y-6">
+              <div className="grid md:grid-cols-2 gap-4">
+                <div>
+                  <Label htmlFor="first_name">Prénom *</Label>
+                  <Input
+                    id="first_name"
+                    value={formData.first_name}
+                    onChange={(e) => setFormData({...formData, first_name: e.target.value})}
+                    required
+                  />
+                </div>
+                
+                <div>
+                  <Label htmlFor="last_name">Nom *</Label>
+                  <Input
+                    id="last_name"
+                    value={formData.last_name}
+                    onChange={(e) => setFormData({...formData, last_name: e.target.value})}
+                    required
+                  />
+                </div>
+              </div>
+
+              <div>
+                <Label htmlFor="phone">Téléphone</Label>
+                <Input
+                  id="phone"
+                  type="tel"
+                  value={formData.phone}
+                  onChange={(e) => setFormData({...formData, phone: e.target.value})}
+                  placeholder="(514) 123-4567"
+                />
+              </div>
+
+              <div>
+                <Label>Quartiers où vous souhaitez travailler</Label>
+                <div className="grid grid-cols-2 md:grid-cols-3 gap-2 mt-2">
+                  {staticData.neighborhoods.map((neighborhood) => (
+                    <div key={neighborhood} className="flex items-center space-x-2">
+                      <Checkbox
+                        id={`neighborhood-${neighborhood}`}
+                        checked={formData.neighborhoods.includes(neighborhood)}
+                        onCheckedChange={() => toggleArrayValue(formData.neighborhoods, neighborhood, 'neighborhoods')}
+                      />
+                      <Label htmlFor={`neighborhood-${neighborhood}`} className="text-sm">
+                        {neighborhood}
+                      </Label>
+                    </div>
+                  ))}
+                </div>
+              </div>
+
+              <div>
+                <Label>Vos soft skills</Label>
+                <div className="grid grid-cols-2 md:grid-cols-3 gap-2 mt-2">
+                  {staticData.softSkills.map((skill) => (
+                    <div key={skill.value} className="flex items-center space-x-2">
+                      <Checkbox
+                        id={`skill-${skill.value}`}
+                        checked={formData.soft_skills.includes(skill.value)}
+                        onCheckedChange={() => toggleArrayValue(formData.soft_skills, skill.value, 'soft_skills')}
+                      />
+                      <Label htmlFor={`skill-${skill.value}`} className="text-sm">
+                        {skill.label}
+                      </Label>
+                    </div>
+                  ))}
+                </div>
+              </div>
+
+              <div>
+                <Label htmlFor="motivation_text">Pourquoi voulez-vous travailler? (Optionnel)</Label>
+                <Textarea
+                  id="motivation_text"
+                  value={formData.motivation_text}
+                  onChange={(e) => setFormData({...formData, motivation_text: e.target.value})}
+                  placeholder="Parlez de votre motivation, vos objectifs..."
+                  rows={3}
+                />
+              </div>
+
+              <div>
+                <Label>Jours de disponibilité</Label>
+                <div className="grid grid-cols-2 md:grid-cols-4 gap-2 mt-2">
+                  {availabilityDays.map((day) => (
+                    <div key={day.value} className="flex items-center space-x-2">
+                      <Checkbox
+                        id={`day-${day.value}`}
+                        checked={formData.availability_days.includes(day.value)}
+                        onCheckedChange={() => toggleArrayValue(formData.availability_days, day.value, 'availability_days')}
+                      />
+                      <Label htmlFor={`day-${day.value}`} className="text-sm">
+                        {day.label}
+                      </Label>
+                    </div>
+                  ))}
+                </div>
+              </div>
+
+              <div>
+                <Label htmlFor="availability_hours">Horaires préférés</Label>
+                <Select 
+                  value={formData.availability_hours} 
+                  onValueChange={(value) => setFormData({...formData, availability_hours: value})}
+                >
+                  <SelectTrigger>
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="morning">Matin (8h-12h)</SelectItem>
+                    <SelectItem value="afternoon">Après-midi (12h-17h)</SelectItem>
+                    <SelectItem value="evening">Soir (17h-22h)</SelectItem>
+                    <SelectItem value="flexible">Flexible</SelectItem>
+                  </SelectContent>
+                </Select>
+              </div>
+
+              <Button type="submit" className="w-full" disabled={loading}>
+                {loading ? 'Création en cours...' : 'Créer mon profil'}
+              </Button>
+            </form>
+          </CardContent>
+        </Card>
+      </div>
+    </div>
+  );
+};
+
+const EmployerDashboard = () => {
+  const [profile, setProfile] = useState(null);
+  const [jobs, setJobs] = useState([]);
+  const [loading, setLoading] = useState(true);
+
+  useEffect(() => {
+    loadProfile();
+  }, []);
+
+  const loadProfile = async () => {
+    try {
+      const response = await apiClient.get('/profiles/employer');
+      setProfile(response.data);
+    } catch (err) {
+      if (err.response?.status !== 404) {
+        console.error('Error loading profile:', err);
+      }
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  if (loading) {
+    return <div className="min-h-screen bg-gray-50 flex items-center justify-center">Chargement...</div>;
+  }
+
+  if (!profile) {
+    return <EmployerProfileForm onProfileCreated={setProfile} />;
+  }
+
+  return (
+    <div className="min-h-screen bg-gray-50">
+      <Header />
+      
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+        <div className="mb-8">
+          <h2 className="text-2xl font-bold text-gray-900 mb-2">
+            Tableau de bord - {profile.company_name}
+          </h2>
+          <p className="text-gray-600">
+            Gérez vos offres d'emploi et candidatures
+          </p>
+        </div>
+
+        <div className="text-center py-12">
+          <Briefcase className="h-16 w-16 text-gray-400 mx-auto mb-4" />
+          <h3 className="text-xl font-semibold text-gray-900 mb-2">
+            Fonctionnalités employeur en cours de développement
+          </h3>
+          <p className="text-gray-600">
+            La publication d'offres et la gestion des candidatures seront bientôt disponibles.
+          </p>
+        </div>
+      </div>
+    </div>
+  );
+};
+
+const EmployerProfileForm = ({ onProfileCreated }) => {
+  const [formData, setFormData] = useState({
+    company_name: '',
+    contact_person: '',
+    address: '',
+    phone: '',
+    description: ''
+  });
+  const [loading, setLoading] = useState(false);
+
+  const handleSubmit = async (e) => {
+    e.preventDefault();
+    setLoading(true);
+    
+    try {
+      const response = await apiClient.post('/profiles/employer', formData);
+      onProfileCreated(response.data);
+    } catch (err) {
+      alert(err.response?.data?.detail || 'Erreur lors de la création du profil');
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  return (
+    <div className="min-h-screen bg-gray-50">
+      <Header />
+      
+      <div className="max-w-3xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+        <Card>
+          <CardHeader>
+            <CardTitle className="text-2xl">Profil entreprise</CardTitle>
+            <CardDescription>
+              Créez le profil de votre entreprise pour publier des offres d'emploi
+            </CardDescription>
+          </CardHeader>
+          <CardContent>
+            <form onSubmit={handleSubmit} className="space-y-6">
+              <div>
+                <Label htmlFor="company_name">Nom de l'entreprise *</Label>
+                <Input
+                  id="company_name"
+                  value={formData.company_name}
+                  onChange={(e) => setFormData({...formData, company_name: e.target.value})}
+                  required
+                />
+              </div>
+
+              <div>
+                <Label htmlFor="contact_person">Personne de contact *</Label>
+                <Input
+                  id="contact_person"
+                  value={formData.contact_person}
+                  onChange={(e) => setFormData({...formData, contact_person: e.target.value})}
+                  required
+                />
+              </div>
+
+              <div>
+                <Label htmlFor="address">Adresse *</Label>
+                <Input
+                  id="address"
+                  value={formData.address}
+                  onChange={(e) => setFormData({...formData, address: e.target.value})}
+                  placeholder="123 Rue Saint-Catherine, Montréal, QC"
+                  required
+                />
+              </div>
+
+              <div>
+                <Label htmlFor="phone">Téléphone</Label>
+                <Input
+                  id="phone"
+                  type="tel"
+                  value={formData.phone}
+                  onChange={(e) => setFormData({...formData, phone: e.target.value})}
+                  placeholder="(514) 123-4567"
+                />
+              </div>
+
+              <div>
+                <Label htmlFor="description">Description de l'entreprise</Label>
+                <Textarea
+                  id="description"
+                  value={formData.description}
+                  onChange={(e) => setFormData({...formData, description: e.target.value})}
+                  placeholder="Décrivez votre entreprise, vos valeurs, votre environnement de travail..."
+                  rows={4}
+                />
+              </div>
+
+              <Button type="submit" className="w-full" disabled={loading}>
+                {loading ? 'Création en cours...' : 'Créer le profil entreprise'}
+              </Button>
+            </form>
+          </CardContent>
+        </Card>
+      </div>
+    </div>
+  );
+};
+
+// Main App Component
+const App = () => {
+  const { isAuthenticated, user } = useAuth();
+
+  if (!isAuthenticated()) {
+    return <LoginForm />;
+  }
+
+  if (!user.role) {
+    return <RoleSelection />;
+  }
+
+  return (
+    <Routes>
+      <Route 
+        path="/" 
+        element={
+          user.role === 'job_seeker' ? (
+            <JobSeekerDashboard />
+          ) : (
+            <EmployerDashboard />
+          )
+        } 
+      />
+      <Route path="*" element={<Navigate to="/" />} />
+    </Routes>
+  );
+};
+
+const AppWithRouter = () => (
+  <Router>
+    <AuthProvider>
+      <App />
+    </AuthProvider>
+  </Router>
+);
+
+export default AppWithRouter;

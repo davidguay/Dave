@@ -1,4 +1,5 @@
-from fastapi import FastAPI, APIRouter
+from fastapi import FastAPI, APIRouter, HTTPException, Depends, status
+from fastapi.security import HTTPBearer, HTTPAuthorizationCredentials
 from dotenv import load_dotenv
 from starlette.middleware.cors import CORSMiddleware
 from motor.motor_asyncio import AsyncIOMotorClient
@@ -6,10 +7,12 @@ import os
 import logging
 from pathlib import Path
 from pydantic import BaseModel, Field
-from typing import List
+from typing import List, Optional, Dict
 import uuid
-from datetime import datetime
-
+from datetime import datetime, timedelta
+import bcrypt
+import jwt
+from enum import Enum
 
 ROOT_DIR = Path(__file__).parent
 load_dotenv(ROOT_DIR / '.env')
@@ -20,37 +23,370 @@ client = AsyncIOMotorClient(mongo_url)
 db = client[os.environ['DB_NAME']]
 
 # Create the main app without a prefix
-app = FastAPI()
+app = FastAPI(title="Job Cité API")
 
 # Create a router with the /api prefix
 api_router = APIRouter(prefix="/api")
 
+# JWT Configuration
+SECRET_KEY = "job-cite-secret-2024"  # In production, use environment variable
+ALGORITHM = "HS256"
+security = HTTPBearer()
 
-# Define Models
-class StatusCheck(BaseModel):
+# Enums
+class UserRole(str, Enum):
+    JOB_SEEKER = "job_seeker"
+    EMPLOYER = "employer"
+
+class JobType(str, Enum):
+    RETAIL = "retail"
+    RESTAURANT = "restaurant"
+    CUSTOMER_SERVICE = "customer_service"
+    GENERAL_HELPER = "general_helper"
+    KITCHEN_HELPER = "kitchen_helper"
+    OTHER = "other"
+
+class SoftSkill(str, Enum):
+    RELIABLE = "reliable"
+    PUNCTUAL = "punctual"
+    MOTIVATED = "motivated"
+    TEAM_PLAYER = "team_player"
+    GOOD_ATTITUDE = "good_attitude"
+    QUICK_LEARNER = "quick_learner"
+
+# Montreal Neighborhoods
+MONTREAL_NEIGHBORHOODS = [
+    "Centre-Ville", "Plateau-Mont-Royal", "Rosemont", "Villeray", 
+    "Mile-End", "Outremont", "Côte-des-Neiges", "Westmount",
+    "Verdun", "Saint-Laurent", "Hochelaga", "Ahuntsic", "Autre"
+]
+
+# Models
+class User(BaseModel):
     id: str = Field(default_factory=lambda: str(uuid.uuid4()))
-    client_name: str
-    timestamp: datetime = Field(default_factory=datetime.utcnow)
+    email: str
+    password_hash: str
+    role: Optional[UserRole] = None
+    created_at: datetime = Field(default_factory=datetime.utcnow)
+    
+class UserCreate(BaseModel):
+    email: str
+    password: str
 
-class StatusCheckCreate(BaseModel):
-    client_name: str
+class UserLogin(BaseModel):
+    email: str
+    password: str
 
-# Add your routes to the router instead of directly to app
-@api_router.get("/")
-async def root():
-    return {"message": "Hello World"}
+class RoleSelection(BaseModel):
+    role: UserRole
 
-@api_router.post("/status", response_model=StatusCheck)
-async def create_status_check(input: StatusCheckCreate):
-    status_dict = input.dict()
-    status_obj = StatusCheck(**status_dict)
-    _ = await db.status_checks.insert_one(status_obj.dict())
-    return status_obj
+class JobSeekerProfile(BaseModel):
+    id: str = Field(default_factory=lambda: str(uuid.uuid4()))
+    user_id: str
+    first_name: str
+    last_name: str
+    phone: Optional[str] = None
+    neighborhoods: List[str] = []
+    soft_skills: List[SoftSkill] = []
+    motivation_text: Optional[str] = None
+    availability_days: List[str] = []  # ['monday', 'tuesday', etc.]
+    availability_hours: Optional[str] = None  # 'morning', 'afternoon', 'evening', 'flexible'
+    created_at: datetime = Field(default_factory=datetime.utcnow)
 
-@api_router.get("/status", response_model=List[StatusCheck])
-async def get_status_checks():
-    status_checks = await db.status_checks.find().to_list(1000)
-    return [StatusCheck(**status_check) for status_check in status_checks]
+class JobSeekerProfileCreate(BaseModel):
+    first_name: str
+    last_name: str
+    phone: Optional[str] = None
+    neighborhoods: List[str] = []
+    soft_skills: List[SoftSkill] = []
+    motivation_text: Optional[str] = None
+    availability_days: List[str] = []
+    availability_hours: Optional[str] = None
+
+class EmployerProfile(BaseModel):
+    id: str = Field(default_factory=lambda: str(uuid.uuid4()))
+    user_id: str
+    company_name: str
+    contact_person: str
+    address: str
+    phone: Optional[str] = None
+    description: Optional[str] = None
+    created_at: datetime = Field(default_factory=datetime.utcnow)
+
+class EmployerProfileCreate(BaseModel):
+    company_name: str
+    contact_person: str
+    address: str
+    phone: Optional[str] = None
+    description: Optional[str] = None
+
+class Job(BaseModel):
+    id: str = Field(default_factory=lambda: str(uuid.uuid4()))
+    employer_id: str
+    title: str
+    description: str
+    job_type: JobType
+    neighborhood: str
+    salary_range: Optional[str] = None
+    hours_required: Optional[str] = None
+    requirements: Optional[str] = None
+    is_active: bool = True
+    created_at: datetime = Field(default_factory=datetime.utcnow)
+
+class JobCreate(BaseModel):
+    title: str
+    description: str
+    job_type: JobType
+    neighborhood: str
+    salary_range: Optional[str] = None
+    hours_required: Optional[str] = None
+    requirements: Optional[str] = None
+
+class JobApplication(BaseModel):
+    id: str = Field(default_factory=lambda: str(uuid.uuid4()))
+    job_id: str
+    job_seeker_id: str
+    status: str = "pending"  # pending, accepted, rejected
+    message: Optional[str] = None
+    applied_at: datetime = Field(default_factory=datetime.utcnow)
+
+class JobApplicationCreate(BaseModel):
+    job_id: str
+    message: Optional[str] = None
+
+# Utility functions
+def hash_password(password: str) -> str:
+    return bcrypt.hashpw(password.encode('utf-8'), bcrypt.gensalt()).decode('utf-8')
+
+def verify_password(password: str, password_hash: str) -> bool:
+    return bcrypt.checkpw(password.encode('utf-8'), password_hash.encode('utf-8'))
+
+def create_access_token(data: dict):
+    to_encode = data.copy()
+    expire = datetime.utcnow() + timedelta(days=7)
+    to_encode.update({"exp": expire})
+    return jwt.encode(to_encode, SECRET_KEY, algorithm=ALGORITHM)
+
+async def get_current_user(credentials: HTTPAuthorizationCredentials = Depends(security)):
+    try:
+        payload = jwt.decode(credentials.credentials, SECRET_KEY, algorithms=[ALGORITHM])
+        user_id = payload.get("sub")
+        if user_id is None:
+            raise HTTPException(status_code=401, detail="Invalid token")
+        
+        user = await db.users.find_one({"id": user_id})
+        if not user:
+            raise HTTPException(status_code=401, detail="User not found")
+        return User(**user)
+    except jwt.PyJWTError:
+        raise HTTPException(status_code=401, detail="Invalid token")
+
+# Authentication routes
+@api_router.post("/auth/register")
+async def register(user_data: UserCreate):
+    # Check if user exists
+    existing_user = await db.users.find_one({"email": user_data.email})
+    if existing_user:
+        raise HTTPException(status_code=400, detail="Email already registered")
+    
+    # Create user
+    user = User(
+        email=user_data.email,
+        password_hash=hash_password(user_data.password)
+    )
+    
+    await db.users.insert_one(user.dict())
+    
+    # Create token
+    access_token = create_access_token(data={"sub": user.id, "email": user.email})
+    
+    return {
+        "access_token": access_token,
+        "token_type": "bearer",
+        "user": {"id": user.id, "email": user.email, "role": user.role}
+    }
+
+@api_router.post("/auth/login")
+async def login(user_data: UserLogin):
+    user = await db.users.find_one({"email": user_data.email})
+    if not user or not verify_password(user_data.password, user["password_hash"]):
+        raise HTTPException(status_code=401, detail="Invalid credentials")
+    
+    access_token = create_access_token(data={"sub": user["id"], "email": user["email"]})
+    
+    return {
+        "access_token": access_token,
+        "token_type": "bearer",
+        "user": {"id": user["id"], "email": user["email"], "role": user["role"]}
+    }
+
+@api_router.post("/auth/select-role")
+async def select_role(role_data: RoleSelection, current_user: User = Depends(get_current_user)):
+    await db.users.update_one(
+        {"id": current_user.id},
+        {"$set": {"role": role_data.role}}
+    )
+    
+    return {"message": "Role updated successfully", "role": role_data.role}
+
+# Profile routes
+@api_router.post("/profiles/job-seeker")
+async def create_job_seeker_profile(profile_data: JobSeekerProfileCreate, current_user: User = Depends(get_current_user)):
+    if current_user.role != UserRole.JOB_SEEKER:
+        raise HTTPException(status_code=403, detail="Access denied")
+    
+    # Check if profile exists
+    existing = await db.job_seeker_profiles.find_one({"user_id": current_user.id})
+    if existing:
+        raise HTTPException(status_code=400, detail="Profile already exists")
+    
+    profile = JobSeekerProfile(user_id=current_user.id, **profile_data.dict())
+    await db.job_seeker_profiles.insert_one(profile.dict())
+    
+    return profile
+
+@api_router.get("/profiles/job-seeker")
+async def get_job_seeker_profile(current_user: User = Depends(get_current_user)):
+    profile = await db.job_seeker_profiles.find_one({"user_id": current_user.id})
+    if not profile:
+        raise HTTPException(status_code=404, detail="Profile not found")
+    return JobSeekerProfile(**profile)
+
+@api_router.post("/profiles/employer")
+async def create_employer_profile(profile_data: EmployerProfileCreate, current_user: User = Depends(get_current_user)):
+    if current_user.role != UserRole.EMPLOYER:
+        raise HTTPException(status_code=403, detail="Access denied")
+    
+    existing = await db.employer_profiles.find_one({"user_id": current_user.id})
+    if existing:
+        raise HTTPException(status_code=400, detail="Profile already exists")
+    
+    profile = EmployerProfile(user_id=current_user.id, **profile_data.dict())
+    await db.employer_profiles.insert_one(profile.dict())
+    
+    return profile
+
+@api_router.get("/profiles/employer")
+async def get_employer_profile(current_user: User = Depends(get_current_user)):
+    profile = await db.employer_profiles.find_one({"user_id": current_user.id})
+    if not profile:
+        raise HTTPException(status_code=404, detail="Profile not found")
+    return EmployerProfile(**profile)
+
+# Job routes
+@api_router.post("/jobs")
+async def create_job(job_data: JobCreate, current_user: User = Depends(get_current_user)):
+    if current_user.role != UserRole.EMPLOYER:
+        raise HTTPException(status_code=403, detail="Access denied")
+    
+    # Get employer profile
+    employer = await db.employer_profiles.find_one({"user_id": current_user.id})
+    if not employer:
+        raise HTTPException(status_code=400, detail="Employer profile required")
+    
+    job = Job(employer_id=employer["id"], **job_data.dict())
+    await db.jobs.insert_one(job.dict())
+    
+    return job
+
+@api_router.get("/jobs")
+async def get_jobs(neighborhood: Optional[str] = None, job_type: Optional[str] = None):
+    query = {"is_active": True}
+    if neighborhood:
+        query["neighborhood"] = neighborhood
+    if job_type:
+        query["job_type"] = job_type
+    
+    jobs = await db.jobs.find(query).sort("created_at", -1).to_list(100)
+    
+    # Enrich with employer info
+    for job in jobs:
+        employer = await db.employer_profiles.find_one({"id": job["employer_id"]})
+        if employer:
+            job["company_name"] = employer["company_name"]
+            job["company_address"] = employer["address"]
+    
+    return [Job(**job) for job in jobs]
+
+@api_router.get("/jobs/{job_id}")
+async def get_job(job_id: str):
+    job = await db.jobs.find_one({"id": job_id, "is_active": True})
+    if not job:
+        raise HTTPException(status_code=404, detail="Job not found")
+    
+    # Get employer info
+    employer = await db.employer_profiles.find_one({"id": job["employer_id"]})
+    if employer:
+        job["company_name"] = employer["company_name"]
+        job["company_address"] = employer["address"]
+        job["company_description"] = employer["description"]
+    
+    return Job(**job)
+
+# Application routes
+@api_router.post("/applications")
+async def apply_to_job(application_data: JobApplicationCreate, current_user: User = Depends(get_current_user)):
+    if current_user.role != UserRole.JOB_SEEKER:
+        raise HTTPException(status_code=403, detail="Access denied")
+    
+    # Get job seeker profile
+    profile = await db.job_seeker_profiles.find_one({"user_id": current_user.id})
+    if not profile:
+        raise HTTPException(status_code=400, detail="Job seeker profile required")
+    
+    # Check if already applied
+    existing = await db.job_applications.find_one({
+        "job_id": application_data.job_id,
+        "job_seeker_id": profile["id"]
+    })
+    if existing:
+        raise HTTPException(status_code=400, detail="Already applied to this job")
+    
+    application = JobApplication(
+        job_seeker_id=profile["id"],
+        **application_data.dict()
+    )
+    await db.job_applications.insert_one(application.dict())
+    
+    return application
+
+@api_router.get("/applications/my-applications")
+async def get_my_applications(current_user: User = Depends(get_current_user)):
+    if current_user.role != UserRole.JOB_SEEKER:
+        raise HTTPException(status_code=403, detail="Access denied")
+    
+    profile = await db.job_seeker_profiles.find_one({"user_id": current_user.id})
+    if not profile:
+        return []
+    
+    applications = await db.job_applications.find({"job_seeker_id": profile["id"]}).to_list(100)
+    
+    # Enrich with job info
+    for app in applications:
+        job = await db.jobs.find_one({"id": app["job_id"]})
+        if job:
+            app["job_title"] = job["title"]
+            app["company_name"] = job.get("company_name", "Unknown Company")
+    
+    return applications
+
+# Data routes
+@api_router.get("/data/neighborhoods")
+async def get_neighborhoods():
+    return MONTREAL_NEIGHBORHOODS
+
+@api_router.get("/data/job-types")
+async def get_job_types():
+    return [{"value": jt.value, "label": jt.value.replace("_", " ").title()} for jt in JobType]
+
+@api_router.get("/data/soft-skills")
+async def get_soft_skills():
+    return [{"value": skill.value, "label": skill.value.replace("_", " ").title()} for skill in SoftSkill]
+
+# Health check
+@api_router.get("/health")
+async def health_check():
+    return {"status": "healthy", "service": "Job Cité API"}
 
 # Include the router in the main app
 app.include_router(api_router)
