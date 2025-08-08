@@ -408,7 +408,7 @@ const JobSeekerDashboard = () => {
                     <SelectValue placeholder="Tous les types" />
                   </SelectTrigger>
                   <SelectContent>
-                    <SelectItem value="">Tous les types</SelectItem>
+                    <SelectItem value="all">Tous les types</SelectItem>
                     {staticData.jobTypes.map((jobType) => (
                       <SelectItem key={jobType.value} value={jobType.value}>
                         {jobType.label}
