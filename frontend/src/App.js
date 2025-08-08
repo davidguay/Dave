@@ -388,7 +388,7 @@ const JobSeekerDashboard = () => {
                     <SelectValue placeholder="Tous les quartiers" />
                   </SelectTrigger>
                   <SelectContent>
-                    <SelectItem value="">Tous les quartiers</SelectItem>
+                    <SelectItem value="all">Tous les quartiers</SelectItem>
                     {staticData.neighborhoods.map((neighborhood) => (
                       <SelectItem key={neighborhood} value={neighborhood}>
                         {neighborhood}
