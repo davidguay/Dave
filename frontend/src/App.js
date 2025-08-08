@@ -324,8 +324,8 @@ const JobSeekerDashboard = () => {
     setLoading(true);
     try {
       const params = new URLSearchParams();
-      if (filters.neighborhood) params.append('neighborhood', filters.neighborhood);
-      if (filters.job_type) params.append('job_type', filters.job_type);
+      if (filters.neighborhood && filters.neighborhood !== 'all') params.append('neighborhood', filters.neighborhood);
+      if (filters.job_type && filters.job_type !== 'all') params.append('job_type', filters.job_type);
       
       const response = await apiClient.get(`/jobs?${params.toString()}`);
       setJobs(response.data);
