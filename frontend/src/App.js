@@ -661,7 +661,7 @@ const JobSeekerProfileForm = ({ onProfileCreated, staticData }) => {
                   onValueChange={(value) => setFormData({...formData, availability_hours: value})}
                 >
                   <SelectTrigger>
-                    <SelectValue />
+                    <SelectValue placeholder="Sélectionner vos horaires préférés" />
                   </SelectTrigger>
                   <SelectContent>
                     <SelectItem value="morning">Matin (8h-12h)</SelectItem>
