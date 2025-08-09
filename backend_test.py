@@ -398,13 +398,28 @@ def main():
     test_sequence = [
         ("Health Check", tester.test_health_check),
         ("User Registration", tester.test_user_registration),
-        ("Role Selection", tester.test_role_selection),
-        ("Data Endpoints", tester.test_data_endpoints),
+        ("Role Selection (Job Seeker)", tester.test_role_selection),
+        ("Enhanced Data Endpoints", tester.test_data_endpoints),
         ("Job Seeker Profile Creation", tester.test_job_seeker_profile_creation),
         ("Get Job Seeker Profile", tester.test_get_job_seeker_profile),
         ("Get Jobs", tester.test_get_jobs),
         ("Get Jobs with Filters", tester.test_get_jobs_with_filters),
         ("Invalid Endpoints", tester.test_invalid_endpoints)
+    ]
+    
+    # Create a separate employer user for employer tests
+    print(f"\n🏢 Creating separate employer user for enhanced profile testing...")
+    employer_tester = JobCiteAPITester()
+    employer_tester.test_email = f"employer_{datetime.now().strftime('%H%M%S')}@test.com"
+    
+    employer_test_sequence = [
+        ("Employer Registration", employer_tester.test_user_registration),
+        ("Employer Role Selection", employer_tester.test_employer_role_selection),
+        ("Enhanced Employer Profile Creation", employer_tester.test_enhanced_employer_profile_creation),
+        ("Get Enhanced Employer Profile", employer_tester.test_get_employer_profile),
+        ("Job Creation with Enhanced Profile", employer_tester.test_job_creation_with_enhanced_profile),
+        ("Enhanced Job Listings", employer_tester.test_enhanced_job_listings),
+        ("Enhanced Individual Job Details", employer_tester.test_enhanced_individual_job_details)
     ]
     
     # Run tests
