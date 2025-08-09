@@ -456,6 +456,11 @@ async def apply_to_job(application_data: JobApplicationCreate, current_user: Use
     if not profile:
         raise HTTPException(status_code=400, detail="Job seeker profile required")
     
+    # Get job details to find employer
+    job = await db.jobs.find_one({"id": application_data.job_id})
+    if not job:
+        raise HTTPException(status_code=404, detail="Job not found")
+    
     # Check if already applied
     existing = await db.job_applications.find_one({
         "job_id": application_data.job_id,
@@ -464,8 +469,20 @@ async def apply_to_job(application_data: JobApplicationCreate, current_user: Use
     if existing:
         raise HTTPException(status_code=400, detail="Already applied to this job")
     
+    # Create enriched application with complete candidate profile
     application = JobApplication(
         job_seeker_id=profile["id"],
+        employer_id=job["employer_id"],
+        candidate_name=f"{profile.get('first_name', '')} {profile.get('last_name', '')}".strip(),
+        candidate_phone=profile.get("phone"),
+        candidate_neighborhoods=profile.get("neighborhoods", []),
+        candidate_soft_skills=profile.get("soft_skills", []),
+        candidate_motivation=profile.get("motivation_text"),
+        candidate_availability_days=profile.get("availability_days", []),
+        candidate_availability_hours=profile.get("availability_hours"),
+        candidate_work_time_preference=profile.get("work_time_preference"),
+        candidate_start_date_availability=profile.get("start_date_availability"),
+        candidate_experiences=profile.get("experiences", []),
         **application_data.dict()
     )
     await db.job_applications.insert_one(application.dict())
