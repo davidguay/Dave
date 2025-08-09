@@ -1,38 +1,94 @@
 <!doctype html>
-<html lang="en">
+<html lang="fr-CA">
     <head>
         <meta charset="utf-8" />
         <meta name="viewport" content="width=device-width, initial-scale=1" />
-        <meta name="theme-color" content="#000000" />
-        <meta name="description" content="A product of emergent.sh" />
-        <!--
-      manifest.json provides metadata used when your web app is installed on a
-      user's mobile device or desktop. See https://developers.google.com/web/fundamentals/web-app-manifest/
-    -->
-        <!--
-      Notice the use of %PUBLIC_URL% in the tags above.
-      It will be replaced with the URL of the `public` folder during the build.
-      Only files inside the `public` folder can be referenced from the HTML.
-
-      Unlike "/favicon.ico" or "favicon.ico", "%PUBLIC_URL%/favicon.ico" will
-      work correctly both with client-side routing and a non-root public URL.
-      Learn how to configure a non-root public URL by running `npm run build`.
-    -->
-        <title>Emergent | Fullstack App</title>
+        <meta name="theme-color" content="#1e40af" />
+        <meta name="description" content="Job Cité - La plateforme d'emploi #1 à Montréal pour jeunes chercheurs d'emploi et employeurs" />
+        
+        <!-- PWA Manifest -->
+        <link rel="manifest" href="/manifest.json" />
+        
+        <!-- PWA Icons -->
+        <link rel="icon" type="image/png" sizes="192x192" href="/icon-192x192.png" />
+        <link rel="icon" type="image/png" sizes="512x512" href="/icon-512x512.png" />
+        <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+        
+        <!-- PWA Meta Tags -->
+        <meta name="apple-mobile-web-app-capable" content="yes" />
+        <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+        <meta name="apple-mobile-web-app-title" content="Job Cité" />
+        <meta name="mobile-web-app-capable" content="yes" />
+        <meta name="application-name" content="Job Cité" />
+        
+        <!-- SEO Meta Tags -->
+        <meta property="og:title" content="Job Cité - Emplois Montréal" />
+        <meta property="og:description" content="La plateforme d'emploi #1 à Montréal pour jeunes chercheurs d'emploi et employeurs" />
+        <meta property="og:type" content="website" />
+        <meta property="og:image" content="/icon-512x512.png" />
+        <meta name="twitter:card" content="summary_large_image" />
+        
+        <title>Job Cité - Emplois Montréal | La plateforme d'emploi #1</title>
     </head>
     <body>
-        <noscript>You need to enable JavaScript to run this app.</noscript>
+        <noscript>
+            <div style="text-align: center; padding: 50px; font-family: Arial, sans-serif;">
+                <h2>Job Cité</h2>
+                <p>Vous devez activer JavaScript pour utiliser cette application.</p>
+                <p>You need to enable JavaScript to run this app.</p>
+            </div>
+        </noscript>
         <div id="root"></div>
-        <!--
-      This HTML file is a template.
-      If you open it directly in the browser, you will see an empty page.
+        
+        <!-- PWA Install Button Helper -->
+        <script>
+            // Service Worker Registration
+            if ('serviceWorker' in navigator) {
+                window.addEventListener('load', () => {
+                    navigator.serviceWorker.register('/sw.js')
+                        .then((registration) => {
+                            console.log('Job Cité SW registered: ', registration);
+                        })
+                        .catch((registrationError) => {
+                            console.log('Job Cité SW registration failed: ', registrationError);
+                        });
+                });
+            }
 
-      You can add webfonts, meta tags, or analytics to this file.
-      The build step will place the bundled scripts into the <body> tag.
+            // PWA Install Prompt
+            let deferredPrompt;
+            let installButton = null;
 
-      To begin the development, run `npm start` or `yarn start`.
-      To create a production bundle, use `npm run build` or `yarn build`.
-    -->
+            window.addEventListener('beforeinstallprompt', (e) => {
+                console.log('Job Cité: PWA install prompt triggered');
+                e.preventDefault();
+                deferredPrompt = e;
+                
+                // Show install button (if you want to add one later)
+                if (installButton) {
+                    installButton.style.display = 'block';
+                }
+            });
+
+            window.addEventListener('appinstalled', () => {
+                console.log('Job Cité: PWA was installed');
+                if (installButton) {
+                    installButton.style.display = 'none';
+                }
+                deferredPrompt = null;
+            });
+
+            // Function to manually trigger install (can be called from React)
+            window.installJobCitePWA = async () => {
+                if (deferredPrompt) {
+                    deferredPrompt.prompt();
+                    const result = await deferredPrompt.userChoice;
+                    console.log('Job Cité PWA install result:', result);
+                    deferredPrompt = null;
+                }
+            };
+        </script>
+
         <a
             id="emergent-badge"
             target="_blank"
