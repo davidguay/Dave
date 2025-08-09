@@ -145,6 +145,7 @@ class JobSeekerProfile(BaseModel):
     availability_days: List[str] = []  # ['monday', 'tuesday', etc.]
     availability_hours: Optional[str] = None  # 'morning', 'afternoon', 'evening', 'flexible'
     work_time_preference: Optional[str] = None  # New field for work time preference
+    start_date_availability: Optional[str] = None  # New field for start date availability
     experiences: Optional[List[Dict]] = []  # New field for experiences
     created_at: datetime = Field(default_factory=datetime.utcnow)
 
@@ -158,6 +159,7 @@ class JobSeekerProfileCreate(BaseModel):
     availability_days: List[str] = []
     availability_hours: Optional[str] = None
     work_time_preference: Optional[str] = None  # New field for work time preference
+    start_date_availability: Optional[str] = None  # New field for start date availability
     experiences: Optional[List[Dict]] = []  # New field for experiences
 
 class EmployerProfile(BaseModel):
