@@ -1153,6 +1153,51 @@ const JobSeekerDashboard = () => {
                   <CardContent>
                     <p className="text-gray-700 mb-4">{job.description}</p>
                     
+                    {/* Company Information Section */}
+                    {(job.company_description || job.company_culture || job.benefits_offered) && (
+                      <div className="bg-blue-50 border border-blue-200 rounded-lg p-4 mb-4">
+                        <h4 className="font-medium text-blue-900 mb-2 flex items-center">
+                          <Building className="h-4 w-4 mr-1" />
+                          À propos de {job.company_name}
+                        </h4>
+                        
+                        {job.company_description && (
+                          <p className="text-sm text-blue-800 mb-2">
+                            {job.company_description.substring(0, 150)}
+                            {job.company_description.length > 150 ? '...' : ''}
+                          </p>
+                        )}
+                        
+                        {job.benefits_offered && (
+                          <div className="mb-2">
+                            <p className="text-xs font-medium text-blue-900">🎁 Avantages :</p>
+                            <p className="text-xs text-blue-700">
+                              {job.benefits_offered.substring(0, 100)}
+                              {job.benefits_offered.length > 100 ? '...' : ''}
+                            </p>
+                          </div>
+                        )}
+                        
+                        <div className="flex flex-wrap gap-1 mt-2">
+                          {job.company_size && (
+                            <Badge variant="outline" className="text-xs">
+                              {job.company_size}
+                            </Badge>
+                          )}
+                          {job.industry_sector && (
+                            <Badge variant="outline" className="text-xs">
+                              {job.industry_sector}
+                            </Badge>
+                          )}
+                          {job.languages_required && job.languages_required.length > 0 && (
+                            <Badge variant="outline" className="text-xs">
+                              🗣️ {job.languages_required.join(', ')}
+                            </Badge>
+                          )}
+                        </div>
+                      </div>
+                    )}
+                    
                     <div className="flex flex-wrap gap-2 mb-4">
                       {job.salary_range && (
                         <Badge variant="outline" className="flex items-center">
@@ -1163,6 +1208,11 @@ const JobSeekerDashboard = () => {
                         <Badge variant="outline" className="flex items-center">
                           <Clock className="h-3 w-3 mr-1" />
                           {job.hours_required}
+                        </Badge>
+                      )}
+                      {job.training_provided && (
+                        <Badge variant="outline" className="flex items-center">
+                          📚 Formation fournie
                         </Badge>
                       )}
                     </div>
