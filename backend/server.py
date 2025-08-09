@@ -390,7 +390,7 @@ async def get_jobs(neighborhood: Optional[str] = None, job_type: Optional[str] =
             job["dress_code"] = employer.get("dress_code")
             job["training_provided"] = employer.get("training_provided")
     
-    return [Job(**job) for job in jobs]
+    return jobs
 
 @api_router.get("/jobs/{job_id}")
 async def get_job(job_id: str):
