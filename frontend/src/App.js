@@ -98,6 +98,17 @@ const translations = {
     evening: 'Soir (17h-22h)',
     flexible: 'Flexible',
     
+    // Work Time Preferences
+    workTimePreference: 'Temps de travail désiré',
+    fullTime: 'Temps plein (35-40h/semaine)',
+    partTime: 'Temps partiel (moins de 30h/semaine)',
+    casual: 'Occasionnel/Sur appel',
+    weekend: 'Fins de semaine seulement',
+    evenings: 'Soirs seulement',
+    student: 'Horaire étudiant (15-25h/semaine)',
+    summer: 'Emploi d\'été seulement',
+    flexibleHours: 'Horaires flexibles',
+    
     // Dashboard
     hello: 'Bonjour',
     discoverOpportunities: 'Découvrez les opportunités d\'emploi près de chez vous',
