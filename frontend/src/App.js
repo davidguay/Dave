@@ -1705,40 +1705,71 @@ const JobSeekerProfileForm = ({ onProfileCreated, staticData }) => {
                 />
               </div>
 
-              <div>
-                <Label>{t('availability')}</Label>
-                <div className="grid grid-cols-2 md:grid-cols-4 gap-2 mt-2">
-                  {availabilityDays.map((day) => (
-                    <div key={day.value} className="flex items-center space-x-2">
-                      <Checkbox
-                        id={`day-${day.value}`}
-                        checked={formData.availability_days.includes(day.value)}
-                        onCheckedChange={() => toggleArrayValue(formData.availability_days, day.value, 'availability_days')}
-                      />
-                      <Label htmlFor={`day-${day.value}`} className="text-sm">
-                        {day.label}
-                      </Label>
-                    </div>
-                  ))}
+              <div className="grid md:grid-cols-2 gap-4">
+                <div>
+                  <Label>{t('availability')}</Label>
+                  <div className="grid grid-cols-2 md:grid-cols-4 gap-2 mt-2">
+                    {availabilityDays.map((day) => (
+                      <div key={day.value} className="flex items-center space-x-2">
+                        <Checkbox
+                          id={`day-${day.value}`}
+                          checked={formData.availability_days.includes(day.value)}
+                          onCheckedChange={() => toggleArrayValue(formData.availability_days, day.value, 'availability_days')}
+                        />
+                        <Label htmlFor={`day-${day.value}`} className="text-sm">
+                          {day.label}
+                        </Label>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+
+                <div>
+                  <Label htmlFor="availability_hours">{t('preferredHours')}</Label>
+                  <Select 
+                    value={formData.availability_hours} 
+                    onValueChange={(value) => setFormData({...formData, availability_hours: value})}
+                  >
+                    <SelectTrigger className="mt-2">
+                      <SelectValue placeholder={t('preferredHours')} />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="morning">{t('morning')}</SelectItem>
+                      <SelectItem value="afternoon">{t('afternoon')}</SelectItem>
+                      <SelectItem value="evening">{t('evening')}</SelectItem>
+                      <SelectItem value="flexible">{t('flexible')}</SelectItem>
+                    </SelectContent>
+                  </Select>
                 </div>
               </div>
 
+              {/* Work Time Preference - NEW SECTION */}
               <div>
-                <Label htmlFor="availability_hours">{t('preferredHours')}</Label>
+                <Label htmlFor="work_time_preference">{t('workTimePreference')}</Label>
                 <Select 
-                  value={formData.availability_hours} 
-                  onValueChange={(value) => setFormData({...formData, availability_hours: value})}
+                  value={formData.work_time_preference} 
+                  onValueChange={(value) => setFormData({...formData, work_time_preference: value})}
                 >
-                  <SelectTrigger>
-                    <SelectValue placeholder={t('preferredHours')} />
+                  <SelectTrigger className="mt-2">
+                    <SelectValue placeholder={t('workTimePreference')} />
                   </SelectTrigger>
                   <SelectContent>
-                    <SelectItem value="morning">{t('morning')}</SelectItem>
-                    <SelectItem value="afternoon">{t('afternoon')}</SelectItem>
-                    <SelectItem value="evening">{t('evening')}</SelectItem>
-                    <SelectItem value="flexible">{t('flexible')}</SelectItem>
+                    <SelectItem value="student">{t('student')}</SelectItem>
+                    <SelectItem value="partTime">{t('partTime')}</SelectItem>
+                    <SelectItem value="fullTime">{t('fullTime')}</SelectItem>
+                    <SelectItem value="weekend">{t('weekend')}</SelectItem>
+                    <SelectItem value="evenings">{t('evenings')}</SelectItem>
+                    <SelectItem value="casual">{t('casual')}</SelectItem>
+                    <SelectItem value="summer">{t('summer')}</SelectItem>
+                    <SelectItem value="flexibleHours">{t('flexibleHours')}</SelectItem>
                   </SelectContent>
                 </Select>
+                <p className="text-xs text-gray-500 mt-1">
+                  {language === 'fr' 
+                    ? 'Choisissez le type d\'horaire qui convient à votre situation' 
+                    : 'Choose the work schedule that fits your situation'
+                  }
+                </p>
               </div>
 
               <Button type="submit" className="w-full" disabled={loading}>
