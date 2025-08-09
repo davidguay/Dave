@@ -665,6 +665,16 @@ async def get_languages():
         {"value": "other", "label_fr": "Autre", "label_en": "Other"}
     ]
 
+@api_router.get("/data/application-statuses")
+async def get_application_statuses():
+    return [
+        {"value": "pending", "label_fr": "En attente", "label_en": "Pending", "color": "gray"},
+        {"value": "reviewed", "label_fr": "Examiné", "label_en": "Reviewed", "color": "blue"},
+        {"value": "contacted", "label_fr": "Contacté", "label_en": "Contacted", "color": "yellow"},
+        {"value": "accepted", "label_fr": "Accepté", "label_en": "Accepted", "color": "green"},
+        {"value": "rejected", "label_fr": "Refusé", "label_en": "Rejected", "color": "red"}
+    ]
+
 # Health check
 @api_router.get("/health")
 async def health_check():
