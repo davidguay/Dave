@@ -1765,32 +1765,62 @@ const JobSeekerProfileForm = ({ onProfileCreated, staticData }) => {
               </div>
 
               {/* Work Time Preference - NEW SECTION */}
-              <div>
-                <Label htmlFor="work_time_preference">{t('workTimePreference')}</Label>
-                <Select 
-                  value={formData.work_time_preference} 
-                  onValueChange={(value) => setFormData({...formData, work_time_preference: value})}
-                >
-                  <SelectTrigger className="mt-2">
-                    <SelectValue placeholder={t('workTimePreference')} />
-                  </SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value="student">{t('student')}</SelectItem>
-                    <SelectItem value="partTime">{t('partTime')}</SelectItem>
-                    <SelectItem value="fullTime">{t('fullTime')}</SelectItem>
-                    <SelectItem value="weekend">{t('weekend')}</SelectItem>
-                    <SelectItem value="evenings">{t('evenings')}</SelectItem>
-                    <SelectItem value="casual">{t('casual')}</SelectItem>
-                    <SelectItem value="summer">{t('summer')}</SelectItem>
-                    <SelectItem value="flexibleHours">{t('flexibleHours')}</SelectItem>
-                  </SelectContent>
-                </Select>
-                <p className="text-xs text-gray-500 mt-1">
-                  {language === 'fr' 
-                    ? 'Choisissez le type d\'horaire qui convient à votre situation' 
-                    : 'Choose the work schedule that fits your situation'
-                  }
-                </p>
+              <div className="grid md:grid-cols-2 gap-4">
+                <div>
+                  <Label htmlFor="work_time_preference">{t('workTimePreference')}</Label>
+                  <Select 
+                    value={formData.work_time_preference} 
+                    onValueChange={(value) => setFormData({...formData, work_time_preference: value})}
+                  >
+                    <SelectTrigger className="mt-2">
+                      <SelectValue placeholder={t('workTimePreference')} />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="student">{t('student')}</SelectItem>
+                      <SelectItem value="partTime">{t('partTime')}</SelectItem>
+                      <SelectItem value="fullTime">{t('fullTime')}</SelectItem>
+                      <SelectItem value="weekend">{t('weekend')}</SelectItem>
+                      <SelectItem value="evenings">{t('evenings')}</SelectItem>
+                      <SelectItem value="casual">{t('casual')}</SelectItem>
+                      <SelectItem value="summer">{t('summer')}</SelectItem>
+                      <SelectItem value="flexibleHours">{t('flexibleHours')}</SelectItem>
+                    </SelectContent>
+                  </Select>
+                  <p className="text-xs text-gray-500 mt-1">
+                    {language === 'fr' 
+                      ? 'Choisissez le type d\'horaire qui convient à votre situation' 
+                      : 'Choose the work schedule that fits your situation'
+                    }
+                  </p>
+                </div>
+
+                {/* Start Date Availability - NEW SECTION */}
+                <div>
+                  <Label htmlFor="start_date_availability">{t('startDateAvailability')}</Label>
+                  <Select 
+                    value={formData.start_date_availability} 
+                    onValueChange={(value) => setFormData({...formData, start_date_availability: value})}
+                  >
+                    <SelectTrigger className="mt-2">
+                      <SelectValue placeholder={t('startDateAvailability')} />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="immediately">{t('immediately')}</SelectItem>
+                      <SelectItem value="oneWeek">{t('oneWeek')}</SelectItem>
+                      <SelectItem value="twoWeeks">{t('twoWeeks')}</SelectItem>
+                      <SelectItem value="oneMonth">{t('oneMonth')}</SelectItem>
+                      <SelectItem value="afterSchool">{t('afterSchool')}</SelectItem>
+                      <SelectItem value="specificDate">{t('specificDate')}</SelectItem>
+                      <SelectItem value="flexible">{t('flexible')}</SelectItem>
+                    </SelectContent>
+                  </Select>
+                  <p className="text-xs text-gray-500 mt-1">
+                    {language === 'fr' 
+                      ? 'Indiquez quand vous pouvez commencer à travailler' 
+                      : 'Indicate when you can start working'
+                    }
+                  </p>
+                </div>
               </div>
 
               <Button type="submit" className="w-full" disabled={loading}>
