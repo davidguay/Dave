@@ -1535,6 +1535,126 @@ const JobSeekerProfileForm = ({ onProfileCreated, staticData }) => {
                 </div>
               </div>
 
+              {/* Experiences Section */}
+              <div>
+                <div className="flex items-center justify-between mb-2">
+                  <Label>{t('myExperiences')}</Label>
+                  <Button
+                    type="button"
+                    variant="outline"
+                    size="sm"
+                    onClick={addExperience}
+                    className="text-xs"
+                  >
+                    <Star className="h-3 w-3 mr-1" />
+                    {t('addExperience')}
+                  </Button>
+                </div>
+                <p className="text-sm text-gray-600 mb-4">{t('experiencesDescription')}</p>
+
+                {formData.experiences.length === 0 ? (
+                  <div className="text-center py-8 border-2 border-dashed border-gray-200 rounded-lg">
+                    <Star className="h-8 w-8 text-gray-400 mx-auto mb-2" />
+                    <p className="text-gray-500 text-sm mb-2">
+                      {language === 'fr' ? 'Aucune expérience ajoutée' : 'No experiences added yet'}
+                    </p>
+                    <Button
+                      type="button"
+                      variant="ghost"
+                      size="sm"
+                      onClick={addExperience}
+                      className="text-blue-600"
+                    >
+                      {t('addExperience')}
+                    </Button>
+                  </div>
+                ) : (
+                  <div className="space-y-4">
+                    {formData.experiences.map((experience, index) => (
+                      <Card key={experience.id} className="p-4 border border-gray-200">
+                        <div className="flex justify-between items-start mb-3">
+                          <h4 className="font-medium text-gray-900">
+                            {language === 'fr' ? `Expérience ${index + 1}` : `Experience ${index + 1}`}
+                          </h4>
+                          <Button
+                            type="button"
+                            variant="ghost"
+                            size="sm"
+                            onClick={() => removeExperience(experience.id)}
+                            className="text-red-600 hover:text-red-700 h-6 w-6 p-0"
+                          >
+                            ×
+                          </Button>
+                        </div>
+
+                        <div className="grid md:grid-cols-2 gap-3">
+                          <div>
+                            <Label htmlFor={`exp-title-${experience.id}`}>
+                              {t('experienceTitle')} *
+                            </Label>
+                            <Input
+                              id={`exp-title-${experience.id}`}
+                              value={experience.title}
+                              onChange={(e) => updateExperience(experience.id, 'title', e.target.value)}
+                              placeholder={t('experienceTitlePlaceholder')}
+                              className="mt-1"
+                            />
+                          </div>
+
+                          <div>
+                            <Label htmlFor={`exp-type-${experience.id}`}>
+                              {t('experienceType')}
+                            </Label>
+                            <Select
+                              value={experience.type}
+                              onValueChange={(value) => updateExperience(experience.id, 'type', value)}
+                            >
+                              <SelectTrigger className="mt-1">
+                                <SelectValue />
+                              </SelectTrigger>
+                              <SelectContent>
+                                {experienceTypes.map((type) => (
+                                  <SelectItem key={type.value} value={type.value}>
+                                    {type.label}
+                                  </SelectItem>
+                                ))}
+                              </SelectContent>
+                            </Select>
+                          </div>
+                        </div>
+
+                        <div className="mt-3">
+                          <Label htmlFor={`exp-time-${experience.id}`}>
+                            {t('experienceTime')}
+                          </Label>
+                          <Input
+                            id={`exp-time-${experience.id}`}
+                            value={experience.time_period}
+                            onChange={(e) => updateExperience(experience.id, 'time_period', e.target.value)}
+                            placeholder={t('experienceTimePlaceholder')}
+                            className="mt-1"
+                          />
+                        </div>
+
+                        <div className="mt-3">
+                          <Label htmlFor={`exp-desc-${experience.id}`}>
+                            {t('experienceDescription')} *
+                          </Label>
+                          <Textarea
+                            id={`exp-desc-${experience.id}`}
+                            value={experience.description}
+                            onChange={(e) => updateExperience(experience.id, 'description', e.target.value)}
+                            placeholder={t('experienceDescriptionPlaceholder')}
+                            rows={3}
+                            className="mt-1"
+                          />
+                        </div>
+                      </Card>
+                    ))}
+                  </div>
+                )}
+              </div>
+
               <div>
                 <Label htmlFor="motivation_text">{t('motivation')}</Label>
                 <Textarea
