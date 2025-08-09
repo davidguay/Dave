@@ -121,7 +121,10 @@ class JobCiteAPITester:
         endpoints = [
             ("/data/neighborhoods", "Neighborhoods"),
             ("/data/job-types", "Job Types"),
-            ("/data/soft-skills", "Soft Skills")
+            ("/data/soft-skills", "Soft Skills"),
+            ("/data/company-sizes", "Company Sizes"),
+            ("/data/industry-sectors", "Industry Sectors"),
+            ("/data/languages", "Languages")
         ]
         
         all_passed = True
