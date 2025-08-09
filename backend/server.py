@@ -221,9 +221,24 @@ class JobApplication(BaseModel):
     id: str = Field(default_factory=lambda: str(uuid.uuid4()))
     job_id: str
     job_seeker_id: str
-    status: str = "pending"  # pending, accepted, rejected
+    employer_id: str  # New: Direct reference to employer
+    status: str = "pending"  # pending, reviewed, contacted, accepted, rejected
     message: Optional[str] = None
+    # Candidate profile information (populated at application time)
+    candidate_name: Optional[str] = None
+    candidate_phone: Optional[str] = None
+    candidate_neighborhoods: Optional[List[str]] = []
+    candidate_soft_skills: Optional[List[str]] = []
+    candidate_motivation: Optional[str] = None
+    candidate_availability_days: Optional[List[str]] = []
+    candidate_availability_hours: Optional[str] = None
+    candidate_work_time_preference: Optional[str] = None
+    candidate_start_date_availability: Optional[str] = None
+    candidate_experiences: Optional[List[Dict]] = []
+    # Matching score (to be calculated)
+    compatibility_score: Optional[float] = None
     applied_at: datetime = Field(default_factory=datetime.utcnow)
+    updated_at: datetime = Field(default_factory=datetime.utcnow)
 
 class JobApplicationCreate(BaseModel):
     job_id: str
