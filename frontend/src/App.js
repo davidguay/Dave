@@ -268,7 +268,27 @@ const translations = {
     detecting: 'Detecting...',
     locationDetected: 'Detected area',
     locationError: 'Geolocation error',
-    manualSelection: 'You can manually select your area below.'
+    manualSelection: 'You can manually select your area below.',
+    
+    // Experiences
+    myExperiences: 'My experiences',
+    experiencesDescription: 'Tell us about your experiences (school, sports, volunteer work, projects, etc.)',
+    addExperience: 'Add experience',
+    experienceTitle: 'Experience title',
+    experienceTitlePlaceholder: 'Ex: Team captain, School project, Volunteer work...',
+    experienceType: 'Experience type',
+    experienceDescription: 'Description',
+    experienceDescriptionPlaceholder: 'Describe what you learned, accomplished, challenges you overcame...',
+    experienceTime: 'Time period (optional)',
+    experienceTimePlaceholder: 'Ex: 2023-2024, Summer 2023, 6 months...',
+    removeExperience: 'Remove',
+    school: 'School/Studies',
+    sports: 'Sports/Physical activity',
+    volunteer: 'Volunteer work',
+    personal: 'Personal project',
+    community: 'Community activity',
+    family: 'Family responsibility',
+    other: 'Other'
   }
 };
 
