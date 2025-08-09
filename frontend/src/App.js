@@ -364,8 +364,8 @@ const RoleSelection = () => {
     <div className="min-h-screen bg-gradient-to-br from-blue-50 to-indigo-100 flex items-center justify-center p-4">
       <div className="max-w-4xl w-full">
         <div className="text-center mb-8">
-          <h1 className="text-3xl font-bold text-gray-900 mb-2">Bienvenue sur Job Cité!</h1>
-          <p className="text-lg text-gray-600">Choisissez votre profil pour commencer</p>
+          <h1 className="text-3xl font-bold text-gray-900 mb-2">Choisissez votre profil</h1>
+          <p className="text-lg text-gray-600">Sélectionnez votre type de compte</p>
         </div>
 
         <div className="grid md:grid-cols-2 gap-6">
