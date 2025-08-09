@@ -522,6 +522,25 @@ class JobCiteAPITester:
         
         return all_passed
 
+    def test_cross_user_authorization(self):
+        """Test that job seekers cannot access employer endpoints"""
+        # This should be run with job seeker token
+        success1, response1 = self.run_test(
+            "Job Seeker Access to Employer Applications (Should Fail)",
+            "GET",
+            "/applications/employer",
+            403
+        )
+        
+        success2, response2 = self.run_test(
+            "Job Seeker Access to Application Stats (Should Fail)",
+            "GET",
+            "/applications/stats",
+            403
+        )
+        
+        return success1 and success2
+
     def test_job_seeker_my_applications(self):
         """Test job seeker viewing their applications"""
         success, response = self.run_test(
