@@ -55,7 +55,7 @@ const translations = {
     // Employer Benefits
     motivatedCandidates: 'Jeunes candidats motivés et fiables',
     simplePosting: 'Publication d\'offres simple et rapide',
-    skillsEvaluation: 'Évaluation basée sur les soft skills',
+    skillsEvaluation: 'Évaluation basée sur les qualités personnelles',
     directContact: 'Contact direct avec les candidats',
     
     // Stats
