@@ -381,6 +381,7 @@ const Header = () => {
 const RoleSelectionLanding = ({ onRoleSelect }) => {
   const [showLogin, setShowLogin] = useState(false);
   const { login } = useAuth();
+  const { t } = useLanguage();
   const [loginData, setLoginData] = useState({ email: '', password: '' });
   const [loginLoading, setLoginLoading] = useState(false);
   const [loginError, setLoginError] = useState('');
@@ -403,6 +404,10 @@ const RoleSelectionLanding = ({ onRoleSelect }) => {
   if (showLogin) {
     return (
       <div className="min-h-screen bg-gradient-to-br from-blue-50 to-indigo-100 flex items-center justify-center p-4">
+        <div className="absolute top-6 right-6">
+          <LanguageToggle />
+        </div>
+        
         <Card className="w-full max-w-md">
           <CardHeader className="text-center">
             <Button 
@@ -411,21 +416,21 @@ const RoleSelectionLanding = ({ onRoleSelect }) => {
               onClick={() => setShowLogin(false)}
               className="absolute top-4 left-4"
             >
-              ← Retour
+              {t('back')}
             </Button>
             
             <div className="flex justify-center mb-4">
               <Briefcase className="h-12 w-12 text-blue-600" />
             </div>
-            <CardTitle className="text-2xl">Connexion</CardTitle>
+            <CardTitle className="text-2xl">{t('connection')}</CardTitle>
             <CardDescription>
-              Connectez-vous à votre compte Job Cité
+              {t('connectToAccount')}
             </CardDescription>
           </CardHeader>
           <CardContent>
             <form onSubmit={handleLogin} className="space-y-4">
               <div>
-                <Label htmlFor="email">Email</Label>
+                <Label htmlFor="email">{t('email')}</Label>
                 <Input
                   id="email"
                   type="email"
@@ -436,7 +441,7 @@ const RoleSelectionLanding = ({ onRoleSelect }) => {
               </div>
               
               <div>
-                <Label htmlFor="password">Mot de passe</Label>
+                <Label htmlFor="password">{t('password')}</Label>
                 <Input
                   id="password"
                   type="password"
@@ -453,7 +458,7 @@ const RoleSelectionLanding = ({ onRoleSelect }) => {
               )}
 
               <Button type="submit" className="w-full" disabled={loginLoading}>
-                {loginLoading ? 'Connexion...' : 'Se connecter'}
+                {loginLoading ? t('loading') : t('login')}
               </Button>
             </form>
           </CardContent>
@@ -464,15 +469,19 @@ const RoleSelectionLanding = ({ onRoleSelect }) => {
 
   return (
     <div className="min-h-screen bg-gradient-to-br from-blue-50 to-indigo-100 flex items-center justify-center p-4">
+      <div className="absolute top-6 right-6">
+        <LanguageToggle />
+      </div>
+      
       <div className="max-w-6xl w-full">
         {/* Header */}
         <div className="text-center mb-12">
           <div className="flex justify-center mb-6">
             <Briefcase className="h-16 w-16 text-blue-600" />
           </div>
-          <h1 className="text-4xl font-bold text-gray-900 mb-4">Bienvenue sur Job Cité</h1>
-          <p className="text-xl text-gray-600 mb-2">La plateforme d'emploi #1 à Montréal</p>
-          <Badge variant="secondary" className="text-lg px-4 py-2">🍁 Montréal</Badge>
+          <h1 className="text-4xl font-bold text-gray-900 mb-4">{t('welcomeTitle')}</h1>
+          <p className="text-xl text-gray-600 mb-2">{t('platformSubtitle')}</p>
+          <Badge variant="secondary" className="text-lg px-4 py-2">🍁 {t('montreal')}</Badge>
         </div>
 
         {/* Role Selection Cards */}
@@ -486,36 +495,36 @@ const RoleSelectionLanding = ({ onRoleSelect }) => {
               <div className="bg-blue-100 w-20 h-20 rounded-full flex items-center justify-center mx-auto mb-4">
                 <User className="h-10 w-10 text-blue-600" />
               </div>
-              <CardTitle className="text-2xl text-blue-900">Je cherche un emploi</CardTitle>
+              <CardTitle className="text-2xl text-blue-900">{t('jobSeekerTitle')}</CardTitle>
               <CardDescription className="text-lg text-gray-600">
-                Trouvez des opportunités d'emploi d'entrée à Montréal
+                {t('jobSeekerDesc')}
               </CardDescription>
             </CardHeader>
             <CardContent className="pt-0">
               <div className="bg-blue-50 p-4 rounded-lg mb-4">
-                <p className="text-sm text-blue-800 font-medium mb-2">✨ Spécialement pour vous :</p>
+                <p className="text-sm text-blue-800 font-medium mb-2">{t('speciallyForYou')}</p>
                 <ul className="space-y-2 text-sm text-gray-700">
                   <li className="flex items-center">
                     <ChevronRight className="h-4 w-4 mr-2 text-green-500" />
-                    Postes d'entrée sans expérience requise
+                    {t('entryJobs')}
                   </li>
                   <li className="flex items-center">
                     <ChevronRight className="h-4 w-4 mr-2 text-green-500" />
-                    Mettez en avant vos soft skills
+                    {t('softSkills')}
                   </li>
                   <li className="flex items-center">
                     <ChevronRight className="h-4 w-4 mr-2 text-green-500" />
-                    Emplois près de chez vous
+                    {t('nearbyJobs')}
                   </li>
                   <li className="flex items-center">
                     <ChevronRight className="h-4 w-4 mr-2 text-green-500" />
-                    Candidature rapide en un clic
+                    {t('quickApplication')}
                   </li>
                 </ul>
               </div>
               <Button className="w-full bg-blue-600 hover:bg-blue-700 text-lg py-6">
                 <Heart className="h-5 w-5 mr-2" />
-                Commencer ma recherche
+                {t('startSearch')}
               </Button>
             </CardContent>
           </Card>
@@ -529,36 +538,36 @@ const RoleSelectionLanding = ({ onRoleSelect }) => {
               <div className="bg-green-100 w-20 h-20 rounded-full flex items-center justify-center mx-auto mb-4">
                 <Building className="h-10 w-10 text-green-600" />
               </div>
-              <CardTitle className="text-2xl text-green-900">Je recrute</CardTitle>
+              <CardTitle className="text-2xl text-green-900">{t('employerTitle')}</CardTitle>
               <CardDescription className="text-lg text-gray-600">
-                Trouvez des candidats motivés pour des postes d'entrée
+                {t('employerDesc')}
               </CardDescription>
             </CardHeader>
             <CardContent className="pt-0">
               <div className="bg-green-50 p-4 rounded-lg mb-4">
-                <p className="text-sm text-green-800 font-medium mb-2">🎯 Pour votre entreprise :</p>
+                <p className="text-sm text-green-800 font-medium mb-2">{t('forYourCompany')}</p>
                 <ul className="space-y-2 text-sm text-gray-700">
                   <li className="flex items-center">
                     <ChevronRight className="h-4 w-4 mr-2 text-blue-500" />
-                    Jeunes candidats motivés et fiables
+                    {t('motivatedCandidates')}
                   </li>
                   <li className="flex items-center">
                     <ChevronRight className="h-4 w-4 mr-2 text-blue-500" />
-                    Publication d'offres simple et rapide
+                    {t('simplePosting')}
                   </li>
                   <li className="flex items-center">
                     <ChevronRight className="h-4 w-4 mr-2 text-blue-500" />
-                    Évaluation basée sur les soft skills
+                    {t('skillsEvaluation')}
                   </li>
                   <li className="flex items-center">
                     <ChevronRight className="h-4 w-4 mr-2 text-blue-500" />
-                    Contact direct avec les candidats
+                    {t('directContact')}
                   </li>
                 </ul>
               </div>
               <Button className="w-full bg-green-600 hover:bg-green-700 text-lg py-6">
                 <Briefcase className="h-5 w-5 mr-2" />
-                Publier mes offres
+                {t('publishJobs')}
               </Button>
             </CardContent>
           </Card>
@@ -567,18 +576,18 @@ const RoleSelectionLanding = ({ onRoleSelect }) => {
         {/* Bottom Info */}
         <div className="text-center mt-12">
           <p className="text-gray-600 mb-4">
-            Déjà un compte ? 
+            {t('alreadyAccount')} 
             <button 
               className="text-blue-600 hover:underline ml-2 font-medium"
               onClick={() => setShowLogin(true)}
             >
-              Se connecter ici
+              {t('loginHere')}
             </button>
           </p>
           <div className="flex justify-center space-x-6 text-sm text-gray-500">
-            <span>🏢 +50 entreprises partenaires</span>
-            <span>👥 +200 emplois postés</span>
-            <span>✨ +500 jeunes inscrits</span>
+            <span>🏢 {t('companies')}</span>
+            <span>👥 {t('jobs')}</span>
+            <span>✨ {t('youth')}</span>
           </div>
         </div>
       </div>
