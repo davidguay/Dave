@@ -1213,6 +1213,47 @@ const JobSeekerProfileForm = ({ onProfileCreated, staticData }) => {
     detectedNeighborhood: null
   });
 
+  // Experience management functions
+  const addExperience = () => {
+    const newExperience = {
+      id: Date.now(),
+      title: '',
+      type: 'school',
+      description: '',
+      time_period: ''
+    };
+    setFormData(prev => ({
+      ...prev,
+      experiences: [...prev.experiences, newExperience]
+    }));
+  };
+
+  const updateExperience = (id, field, value) => {
+    setFormData(prev => ({
+      ...prev,
+      experiences: prev.experiences.map(exp =>
+        exp.id === id ? { ...exp, [field]: value } : exp
+      )
+    }));
+  };
+
+  const removeExperience = (id) => {
+    setFormData(prev => ({
+      ...prev,
+      experiences: prev.experiences.filter(exp => exp.id !== id)
+    }));
+  };
+
+  const experienceTypes = [
+    { value: 'school', label: t('school') },
+    { value: 'sports', label: t('sports') },
+    { value: 'volunteer', label: t('volunteer') },
+    { value: 'personal', label: t('personal') },
+    { value: 'community', label: t('community') },
+    { value: 'family', label: t('family') },
+    { value: 'other', label: t('other') }
+  ];
+
   // Geolocation detection function
   const detectLocation = async () => {
     if (!navigator.geolocation) {
