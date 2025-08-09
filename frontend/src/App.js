@@ -105,6 +105,89 @@ const Header = () => {
 };
 
 const RoleSelectionLanding = ({ onRoleSelect }) => {
+  const [showLogin, setShowLogin] = useState(false);
+  const { login } = useAuth();
+  const [loginData, setLoginData] = useState({ email: '', password: '' });
+  const [loginLoading, setLoginLoading] = useState(false);
+  const [loginError, setLoginError] = useState('');
+
+  const handleLogin = async (e) => {
+    e.preventDefault();
+    setLoginLoading(true);
+    setLoginError('');
+
+    try {
+      const response = await apiClient.post('/auth/login', loginData);
+      login(response.data.access_token, response.data.user);
+    } catch (err) {
+      setLoginError(err.response?.data?.detail || 'Erreur de connexion');
+    } finally {
+      setLoginLoading(false);
+    }
+  };
+
+  if (showLogin) {
+    return (
+      <div className="min-h-screen bg-gradient-to-br from-blue-50 to-indigo-100 flex items-center justify-center p-4">
+        <Card className="w-full max-w-md">
+          <CardHeader className="text-center">
+            <Button 
+              variant="ghost" 
+              size="sm" 
+              onClick={() => setShowLogin(false)}
+              className="absolute top-4 left-4"
+            >
+              ← Retour
+            </Button>
+            
+            <div className="flex justify-center mb-4">
+              <Briefcase className="h-12 w-12 text-blue-600" />
+            </div>
+            <CardTitle className="text-2xl">Connexion</CardTitle>
+            <CardDescription>
+              Connectez-vous à votre compte Job Cité
+            </CardDescription>
+          </CardHeader>
+          <CardContent>
+            <form onSubmit={handleLogin} className="space-y-4">
+              <div>
+                <Label htmlFor="email">Email</Label>
+                <Input
+                  id="email"
+                  type="email"
+                  value={loginData.email}
+                  onChange={(e) => setLoginData({...loginData, email: e.target.value})}
+                  required
+                />
+              </div>
+              
+              <div>
+                <Label htmlFor="password">Mot de passe</Label>
+                <Input
+                  id="password"
+                  type="password"
+                  value={loginData.password}
+                  onChange={(e) => setLoginData({...loginData, password: e.target.value})}
+                  required
+                />
+              </div>
+
+              {loginError && (
+                <div className="text-sm text-red-600 bg-red-50 p-2 rounded">
+                  {loginError}
+                </div>
+              )}
+
+              <Button type="submit" className="w-full" disabled={loginLoading}>
+                {loginLoading ? 'Connexion...' : 'Se connecter'}
+              </Button>
+            </form>
+          </CardContent>
+        </Card>
+      </div>
+    );
+  }
+
   return (
     <div className="min-h-screen bg-gradient-to-br from-blue-50 to-indigo-100 flex items-center justify-center p-4">
       <div className="max-w-6xl w-full">
@@ -211,7 +294,10 @@ const RoleSelectionLanding = ({ onRoleSelect }) => {
         <div className="text-center mt-12">
           <p className="text-gray-600 mb-4">
             Déjà un compte ? 
-            <button className="text-blue-600 hover:underline ml-2 font-medium">
+            <button 
+              className="text-blue-600 hover:underline ml-2 font-medium"
+              onClick={() => setShowLogin(true)}
+            >
               Se connecter ici
             </button>
           </p>
