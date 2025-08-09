@@ -1241,6 +1241,7 @@ const JobSeekerProfileForm = ({ onProfileCreated, staticData }) => {
     motivation_text: '',
     availability_days: [],
     availability_hours: 'flexible',
+    work_time_preference: 'partTime', // New field for work time preference
     experiences: [] // New field for experiences
   });
   const [loading, setLoading] = useState(false);
