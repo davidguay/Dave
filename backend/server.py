@@ -500,14 +500,21 @@ async def get_my_applications(current_user: User = Depends(get_current_user)):
     
     applications = await db.job_applications.find({"job_seeker_id": profile["id"]}).to_list(100)
     
-    # Enrich with job info
+    # Enrich with job info and remove MongoDB ObjectId
+    enriched_applications = []
     for app in applications:
+        # Remove MongoDB ObjectId
+        if '_id' in app:
+            del app['_id']
+            
         job = await db.jobs.find_one({"id": app["job_id"]})
         if job:
             app["job_title"] = job["title"]
             app["company_name"] = job.get("company_name", "Unknown Company")
+        
+        enriched_applications.append(app)
     
-    return applications
+    return enriched_applications
 
 @api_router.get("/applications/employer")
 async def get_employer_applications(current_user: User = Depends(get_current_user)):
