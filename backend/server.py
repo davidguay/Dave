@@ -170,6 +170,14 @@ class EmployerProfile(BaseModel):
     address: str
     phone: Optional[str] = None
     description: Optional[str] = None
+    company_culture: Optional[str] = None  # New: Company culture and values
+    work_environment: Optional[str] = None  # New: Work environment description
+    benefits_offered: Optional[str] = None  # New: Benefits and perks
+    company_size: Optional[str] = None  # New: Company size (small, medium, large)
+    industry_sector: Optional[str] = None  # New: Industry/sector
+    languages_required: Optional[List[str]] = []  # New: Required languages
+    dress_code: Optional[str] = None  # New: Dress code/uniform requirements
+    training_provided: Optional[str] = None  # New: Training and development
     created_at: datetime = Field(default_factory=datetime.utcnow)
 
 class EmployerProfileCreate(BaseModel):
@@ -178,6 +186,14 @@ class EmployerProfileCreate(BaseModel):
     address: str
     phone: Optional[str] = None
     description: Optional[str] = None
+    company_culture: Optional[str] = None
+    work_environment: Optional[str] = None
+    benefits_offered: Optional[str] = None
+    company_size: Optional[str] = None
+    industry_sector: Optional[str] = None
+    languages_required: Optional[List[str]] = []
+    dress_code: Optional[str] = None
+    training_provided: Optional[str] = None
 
 class Job(BaseModel):
     id: str = Field(default_factory=lambda: str(uuid.uuid4()))
