@@ -330,7 +330,7 @@ const LanguageToggle = () => {
             : 'text-gray-600 hover:text-gray-900'
         }`}
       >
-        🇫🇷 FR
+        🇨🇦 FR
       </button>
       <button
         onClick={() => changeLanguage('en')}
