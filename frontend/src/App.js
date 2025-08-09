@@ -121,7 +121,12 @@ const translations = {
     address: 'Adresse',
     companyDescription: 'Description de l\'entreprise',
     companyDescPlaceholder: 'Décrivez votre entreprise, vos valeurs, votre environnement de travail...',
-    createCompanyProfile2: 'Créer le profil entreprise'
+    createCompanyProfile2: 'Créer le profil entreprise',
+    
+    // Other Neighborhood
+    otherNeighborhood: 'Autre quartier',
+    specifyOtherNeighborhood: 'Précisez votre quartier',
+    otherNeighborhoodPlaceholder: 'Ex: Rosemont-La Petite-Patrie, Côte-Saint-Luc...'
   },
   en: {
     // Common
