@@ -133,7 +133,27 @@ const translations = {
     detecting: 'Détection...',
     locationDetected: 'Quartier détecté',
     locationError: 'Erreur de géolocalisation',
-    manualSelection: 'Vous pouvez sélectionner manuellement votre quartier ci-dessous.'
+    manualSelection: 'Vous pouvez sélectionner manuellement votre quartier ci-dessous.',
+    
+    // Experiences
+    myExperiences: 'Mes expériences',
+    experiencesDescription: 'Parlez-nous de vos expériences (école, sport, bénévolat, projets, etc.)',
+    addExperience: 'Ajouter une expérience',
+    experienceTitle: 'Titre de l\'expérience',
+    experienceTitlePlaceholder: 'Ex: Capitaine équipe de soccer, Projet scolaire, Bénévolat...',
+    experienceType: 'Type d\'expérience',
+    experienceDescription: 'Description',
+    experienceDescriptionPlaceholder: 'Décrivez ce que vous avez appris, accompli, les défis relevés...',
+    experienceTime: 'Période (optionnel)',
+    experienceTimePlaceholder: 'Ex: 2023-2024, Été 2023, 6 mois...',
+    removeExperience: 'Supprimer',
+    school: 'École/Études',
+    sports: 'Sport/Activité physique',
+    volunteer: 'Bénévolat',
+    personal: 'Projet personnel',
+    community: 'Activité communautaire',
+    family: 'Responsabilité familiale',
+    other: 'Autre'
   },
   en: {
     // Common
