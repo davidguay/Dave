@@ -422,7 +422,7 @@ def main():
         ("Enhanced Individual Job Details", employer_tester.test_enhanced_individual_job_details)
     ]
     
-    # Run tests
+    # Run job seeker tests
     for test_name, test_func in test_sequence:
         print(f"\n📋 Running {test_name} tests...")
         try:
@@ -432,15 +432,31 @@ def main():
         except Exception as e:
             print(f"💥 {test_name} crashed: {str(e)}")
     
+    # Run employer tests
+    for test_name, test_func in employer_test_sequence:
+        print(f"\n🏢 Running {test_name} tests...")
+        try:
+            success = test_func()
+            if not success:
+                print(f"⚠️  {test_name} had failures")
+        except Exception as e:
+            print(f"💥 {test_name} crashed: {str(e)}")
+    
+    # Combine test results
+    total_tests = tester.tests_run + employer_tester.tests_run
+    total_passed = tester.tests_passed + employer_tester.tests_passed
+    
     # Print final results
     print("\n" + "=" * 50)
-    print(f"📊 Final Results: {tester.tests_passed}/{tester.tests_run} tests passed")
+    print(f"📊 Final Results: {total_passed}/{total_tests} tests passed")
+    print(f"   Job Seeker Tests: {tester.tests_passed}/{tester.tests_run}")
+    print(f"   Employer Tests: {employer_tester.tests_passed}/{employer_tester.tests_run}")
     
-    if tester.tests_passed == tester.tests_run:
-        print("🎉 All tests passed! Backend API is working correctly.")
+    if total_passed == total_tests:
+        print("🎉 All tests passed! Enhanced backend API is working correctly.")
         return 0
     else:
-        print(f"⚠️  {tester.tests_run - tester.tests_passed} tests failed.")
+        print(f"⚠️  {total_tests - total_passed} tests failed.")
         return 1
 
 if __name__ == "__main__":
