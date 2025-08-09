@@ -126,7 +126,14 @@ const translations = {
     // Other Neighborhood
     otherNeighborhood: 'Autre quartier',
     specifyOtherNeighborhood: 'Précisez votre quartier',
-    otherNeighborhoodPlaceholder: 'Ex: Rosemont-La Petite-Patrie, Côte-Saint-Luc...'
+    otherNeighborhoodPlaceholder: 'Ex: Rosemont-La Petite-Patrie, Côte-Saint-Luc...',
+    
+    // Geolocation
+    detectLocation: 'Détecter ma position',
+    detecting: 'Détection...',
+    locationDetected: 'Quartier détecté',
+    locationError: 'Erreur de géolocalisation',
+    manualSelection: 'Vous pouvez sélectionner manuellement votre quartier ci-dessous.'
   },
   en: {
     // Common
