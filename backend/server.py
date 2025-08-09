@@ -380,6 +380,15 @@ async def get_jobs(neighborhood: Optional[str] = None, job_type: Optional[str] =
         if employer:
             job["company_name"] = employer["company_name"]
             job["company_address"] = employer["address"]
+            job["company_description"] = employer.get("description")
+            job["company_culture"] = employer.get("company_culture")
+            job["work_environment"] = employer.get("work_environment")
+            job["benefits_offered"] = employer.get("benefits_offered")
+            job["company_size"] = employer.get("company_size")
+            job["industry_sector"] = employer.get("industry_sector")
+            job["languages_required"] = employer.get("languages_required", [])
+            job["dress_code"] = employer.get("dress_code")
+            job["training_provided"] = employer.get("training_provided")
     
     return [Job(**job) for job in jobs]
 
