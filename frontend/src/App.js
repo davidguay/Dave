@@ -1426,9 +1426,11 @@ const App = () => {
 
 const AppWithRouter = () => (
   <Router>
-    <AuthProvider>
-      <App />
-    </AuthProvider>
+    <LanguageProvider>
+      <AuthProvider>
+        <App />
+      </AuthProvider>
+    </LanguageProvider>
   </Router>
 );
 
