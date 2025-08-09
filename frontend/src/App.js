@@ -1034,7 +1034,7 @@ const JobSeekerDashboard = () => {
 };
 
 const JobSeekerProfileForm = ({ onProfileCreated, staticData }) => {
-  const { t } = useLanguage();
+  const { t, language } = useLanguage();
   const [formData, setFormData] = useState({
     first_name: '',
     last_name: '',
