@@ -1151,6 +1151,12 @@ const JobSeekerProfileForm = ({ onProfileCreated, staticData }) => {
     availability_hours: 'flexible'
   });
   const [loading, setLoading] = useState(false);
+  const [locationState, setLocationState] = useState({
+    detecting: false,
+    detected: false,
+    error: null,
+    detectedNeighborhood: null
+  });
 
   const availabilityDays = [
     { value: 'monday', label: t('monday') },
