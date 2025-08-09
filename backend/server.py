@@ -91,6 +91,7 @@ class JobSeekerProfile(BaseModel):
     motivation_text: Optional[str] = None
     availability_days: List[str] = []  # ['monday', 'tuesday', etc.]
     availability_hours: Optional[str] = None  # 'morning', 'afternoon', 'evening', 'flexible'
+    experiences: Optional[List[Dict]] = []  # New field for experiences
     created_at: datetime = Field(default_factory=datetime.utcnow)
 
 class JobSeekerProfileCreate(BaseModel):
@@ -102,6 +103,7 @@ class JobSeekerProfileCreate(BaseModel):
     motivation_text: Optional[str] = None
     availability_days: List[str] = []
     availability_hours: Optional[str] = None
+    experiences: Optional[List[Dict]] = []  # New field for experiences
 
 class EmployerProfile(BaseModel):
     id: str = Field(default_factory=lambda: str(uuid.uuid4()))
