@@ -1202,7 +1202,8 @@ const JobSeekerProfileForm = ({ onProfileCreated, staticData }) => {
     soft_skills: [],
     motivation_text: '',
     availability_days: [],
-    availability_hours: 'flexible'
+    availability_hours: 'flexible',
+    experiences: [] // New field for experiences
   });
   const [loading, setLoading] = useState(false);
   const [locationState, setLocationState] = useState({
