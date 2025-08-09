@@ -316,6 +316,66 @@ apiClient.interceptors.request.use((config) => {
   return config;
 });
 
+// PWA Install Component
+const PWAInstallButton = () => {
+  const [canInstall, setCanInstall] = useState(false);
+  const { t } = useLanguage();
+
+  useEffect(() => {
+    const handleBeforeInstallPrompt = (e) => {
+      e.preventDefault();
+      setCanInstall(true);
+    };
+
+    const handleAppInstalled = () => {
+      setCanInstall(false);
+    };
+
+    window.addEventListener('beforeinstallprompt', handleBeforeInstallPrompt);
+    window.addEventListener('appinstalled', handleAppInstalled);
+
+    return () => {
+      window.removeEventListener('beforeinstallprompt', handleBeforeInstallPrompt);
+      window.removeEventListener('appinstalled', handleAppInstalled);
+    };
+  }, []);
+
+  const handleInstall = () => {
+    if (window.installJobCitePWA) {
+      window.installJobCitePWA();
+    }
+  };
+
+  if (!canInstall) return null;
+
+  return (
+    <div className="fixed bottom-20 left-4 z-50">
+      <Card className="p-4 shadow-lg border-blue-200 bg-blue-50">
+        <div className="flex items-center space-x-3">
+          <div className="bg-blue-600 p-2 rounded-full">
+            <Briefcase className="h-5 w-5 text-white" />
+          </div>
+          <div className="flex-1">
+            <p className="text-sm font-medium text-blue-900">
+              {t('language') === 'fr' ? 'Installer Job Cité' : 'Install Job Cité'}
+            </p>
+            <p className="text-xs text-blue-700">
+              {t('language') === 'fr' ? 'Accès rapide sur votre téléphone' : 'Quick access on your phone'}
+            </p>
+          </div>
+          <Button 
+            size="sm" 
+            onClick={handleInstall}
+            className="bg-blue-600 hover:bg-blue-700"
+          >
+            {t('language') === 'fr' ? 'Installer' : 'Install'}
+          </Button>
+        </div>
+      </Card>
+    </div>
+  );
+};
+
 // Components
 const LanguageToggle = () => {
   const { language, changeLanguage } = useLanguage();
