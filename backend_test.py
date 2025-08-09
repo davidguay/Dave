@@ -662,6 +662,34 @@ def main():
     # Share application ID for employer status workflow tests
     if hasattr(tester, 'test_application_id'):
         employer_tester.test_application_id = tester.test_application_id
+        
+        # Now test the status workflow with the shared application ID
+        print(f"\n🔄 Running Application Status Workflow with shared application ID...")
+        try:
+            success = employer_tester.test_application_status_workflow()
+            if not success:
+                print(f"⚠️  Application Status Workflow had failures")
+        except Exception as e:
+            print(f"💥 Application Status Workflow crashed: {str(e)}")
+    
+    # Test employer viewing applications after job seeker applied
+    print(f"\n🔄 Running Employer Applications After Job Seeker Applied...")
+    try:
+        success, response = employer_tester.run_test(
+            "Get Employer Applications After Application",
+            "GET",
+            "/applications/employer",
+            200
+        )
+        if success and len(response) > 0:
+            app = response[0]
+            print(f"   ✅ Found application: {app.get('candidate_name')} for {app.get('job_title')}")
+            print(f"   Status: {app.get('status')}")
+            print(f"   Candidate Details Present: {bool(app.get('candidate_phone') and app.get('candidate_soft_skills'))}")
+        elif success:
+            print(f"   ⚠️ No applications found for employer")
+    except Exception as e:
+        print(f"💥 Employer Applications After Application crashed: {str(e)}")
     
     # Combine test results
     total_tests = tester.tests_run + employer_tester.tests_run
