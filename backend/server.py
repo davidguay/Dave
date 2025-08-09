@@ -54,11 +54,64 @@ class SoftSkill(str, Enum):
     GOOD_ATTITUDE = "good_attitude"
     QUICK_LEARNER = "quick_learner"
 
-# Montreal Neighborhoods
+# Montreal Neighborhoods and Boroughs - Complete List
 MONTREAL_NEIGHBORHOODS = [
-    "Centre-Ville", "Plateau-Mont-Royal", "Rosemont", "Villeray", 
-    "Mile-End", "Outremont", "Côte-des-Neiges", "Westmount",
-    "Verdun", "Saint-Laurent", "Hochelaga", "Ahuntsic", "Autre"
+    # Arrondissements principaux
+    "Ville-Marie (Centre-Ville)",
+    "Le Plateau-Mont-Royal", 
+    "Rosemont-La Petite-Patrie",
+    "Villeray-Saint-Michel-Parc-Extension",
+    "Côte-des-Neiges-Notre-Dame-de-Grâce",
+    "Ahuntsic-Cartierville",
+    "Mercier-Hochelaga-Maisonneuve",
+    "Saint-Laurent",
+    "Verdun",
+    "LaSalle",
+    "Outremont",
+    "Mont-Royal",
+    "Westmount",
+    "Saint-Léonard",
+    "Anjou",
+    "Montréal-Nord",
+    "Rivière-des-Prairies-Pointe-aux-Trembles",
+    "Pierrefonds-Roxboro",
+    "L'Île-Bizard-Sainte-Geneviève",
+    "Lachine",
+    "Dorval",
+    "Pointe-Claire",
+    "Kirkland",
+    "Beaconsfield",
+    "Baie-d'Urfé",
+    "Sainte-Anne-de-Bellevue",
+    "Dollard-Des Ormeaux",
+    "Côte-Saint-Luc",
+    "Hampstead",
+    "Montréal-Ouest",
+    "Montréal-Est",
+    
+    # Quartiers populaires spécifiques
+    "Vieux-Montréal",
+    "Quartier Latin",
+    "Mile-End",
+    "Little Italy",
+    "Quartier des Spectacles",
+    "Griffintown",
+    "Saint-Henri",
+    "Pointe-Saint-Charles",
+    "Hochelaga",
+    "Maisonneuve",
+    "Petite-Patrie",
+    "Rosemont",
+    "Villeray",
+    "Parc-Extension",
+    "Côte-des-Neiges",
+    "Notre-Dame-de-Grâce (NDG)",
+    "Snowdon",
+    "Hampstead",
+    "Town of Mount Royal (TMR)",
+    
+    # Autres secteurs
+    "Autre"
 ]
 
 # Models
