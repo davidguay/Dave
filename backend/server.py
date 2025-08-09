@@ -381,7 +381,15 @@ async def get_job_types():
 
 @api_router.get("/data/soft-skills")
 async def get_soft_skills():
-    return [{"value": skill.value, "label": skill.value.replace("_", " ").title()} for skill in SoftSkill]
+    # Return bilingual soft skills with proper French terms
+    return [
+        {"value": "reliable", "label_fr": "Fiable", "label_en": "Reliable"},
+        {"value": "punctual", "label_fr": "Ponctuel(le)", "label_en": "Punctual"},
+        {"value": "motivated", "label_fr": "Motivé(e)", "label_en": "Motivated"},
+        {"value": "team_player", "label_fr": "Esprit d'équipe", "label_en": "Team Player"},
+        {"value": "good_attitude", "label_fr": "Bonne attitude", "label_en": "Good Attitude"},
+        {"value": "quick_learner", "label_fr": "Apprentissage rapide", "label_en": "Quick Learner"}
+    ]
 
 # Health check
 @api_router.get("/health")
