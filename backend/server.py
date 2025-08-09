@@ -405,6 +405,10 @@ async def get_job(job_id: str):
     if not job:
         raise HTTPException(status_code=404, detail="Job not found")
     
+    # Remove MongoDB ObjectId
+    if '_id' in job:
+        del job['_id']
+        
     # Get employer info
     employer = await db.employer_profiles.find_one({"id": job["employer_id"]})
     if employer:
