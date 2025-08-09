@@ -601,15 +601,16 @@ const AuthForm = ({ role, onBack, onAuthSuccess }) => {
   const [password, setPassword] = useState('');
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
+  const { t } = useLanguage();
 
   const roleInfo = role === 'job_seeker' ? {
-    title: 'Compte Chercheur d\'emploi',
-    description: 'Trouvez votre premier emploi à Montréal',
+    title: t('jobSeekerAccount'),
+    description: t('findFirstJob'),
     color: 'blue',
     icon: User
   } : {
-    title: 'Compte Employeur', 
-    description: 'Recrutez des candidats motivés',
+    title: t('employerAccount'), 
+    description: t('recruitMotivated'),
     color: 'green',
     icon: Building
   };
@@ -643,6 +644,10 @@ const AuthForm = ({ role, onBack, onAuthSuccess }) => {
 
   return (
     <div className="min-h-screen bg-gradient-to-br from-blue-50 to-indigo-100 flex items-center justify-center p-4">
+      <div className="absolute top-6 right-6">
+        <LanguageToggle />
+      </div>
+      
       <Card className="w-full max-w-md">
         <CardHeader className="text-center">
           <Button 
@@ -651,7 +656,7 @@ const AuthForm = ({ role, onBack, onAuthSuccess }) => {
             onClick={onBack}
             className="absolute top-4 left-4"
           >
-            ← Retour
+            {t('back')}
           </Button>
           
           <div className={`flex justify-center mb-4 bg-${roleInfo.color}-100 w-16 h-16 rounded-full items-center mx-auto`}>
@@ -659,13 +664,13 @@ const AuthForm = ({ role, onBack, onAuthSuccess }) => {
           </div>
           <CardTitle className="text-2xl">{roleInfo.title}</CardTitle>
           <CardDescription>
-            {isLogin ? 'Connectez-vous à votre compte' : roleInfo.description}
+            {isLogin ? t('connectToAccount') : roleInfo.description}
           </CardDescription>
         </CardHeader>
         <CardContent>
           <form onSubmit={handleSubmit} className="space-y-4">
             <div>
-              <Label htmlFor="email">Email</Label>
+              <Label htmlFor="email">{t('email')}</Label>
               <Input
                 id="email"
                 type="email"
@@ -676,7 +681,7 @@ const AuthForm = ({ role, onBack, onAuthSuccess }) => {
             </div>
             
             <div>
-              <Label htmlFor="password">Mot de passe</Label>
+              <Label htmlFor="password">{t('password')}</Label>
               <Input
                 id="password"
                 type="password"
@@ -693,7 +698,7 @@ const AuthForm = ({ role, onBack, onAuthSuccess }) => {
             )}
 
             <Button type="submit" className="w-full" disabled={loading}>
-              {loading ? 'Chargement...' : (isLogin ? 'Se connecter' : 'Créer mon compte')}
+              {loading ? t('loading') : (isLogin ? t('login') : t('register'))}
             </Button>
           </form>
 
@@ -702,7 +707,7 @@ const AuthForm = ({ role, onBack, onAuthSuccess }) => {
               className="text-sm text-blue-600 hover:underline"
               onClick={() => setIsLogin(!isLogin)}
             >
-              {isLogin ? 'Créer un nouveau compte' : 'J\'ai déjà un compte ?'}
+              {isLogin ? t('createNewAccount') : t('alreadyHaveAccount')}
             </button>
           </div>
         </CardContent>
