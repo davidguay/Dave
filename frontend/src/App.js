@@ -1034,11 +1034,13 @@ const JobSeekerDashboard = () => {
 };
 
 const JobSeekerProfileForm = ({ onProfileCreated, staticData }) => {
+  const { t } = useLanguage();
   const [formData, setFormData] = useState({
     first_name: '',
     last_name: '',
     phone: '',
     neighborhoods: [],
+    other_neighborhood: '', // New field for custom neighborhood
     soft_skills: [],
     motivation_text: '',
     availability_days: [],
@@ -1047,13 +1049,13 @@ const JobSeekerProfileForm = ({ onProfileCreated, staticData }) => {
   const [loading, setLoading] = useState(false);
 
   const availabilityDays = [
-    { value: 'monday', label: 'Lundi' },
-    { value: 'tuesday', label: 'Mardi' },
-    { value: 'wednesday', label: 'Mercredi' },
-    { value: 'thursday', label: 'Jeudi' },
-    { value: 'friday', label: 'Vendredi' },
-    { value: 'saturday', label: 'Samedi' },
-    { value: 'sunday', label: 'Dimanche' }
+    { value: 'monday', label: t('monday') },
+    { value: 'tuesday', label: t('tuesday') },
+    { value: 'wednesday', label: t('wednesday') },
+    { value: 'thursday', label: t('thursday') },
+    { value: 'friday', label: t('friday') },
+    { value: 'saturday', label: t('saturday') },
+    { value: 'sunday', label: t('sunday') }
   ];
 
   const handleSubmit = async (e) => {
@@ -1061,7 +1063,21 @@ const JobSeekerProfileForm = ({ onProfileCreated, staticData }) => {
     setLoading(true);
     
     try {
-      const response = await apiClient.post('/profiles/job-seeker', formData);
+      // Process neighborhoods - if "Autre" is selected and custom neighborhood is provided
+      let finalNeighborhoods = [...formData.neighborhoods];
+      if (formData.neighborhoods.includes('Autre') && formData.other_neighborhood.trim()) {
+        // Replace "Autre" with the custom neighborhood
+        finalNeighborhoods = finalNeighborhoods.filter(n => n !== 'Autre');
+        finalNeighborhoods.push(formData.other_neighborhood.trim());
+      }
+
+      const submitData = {
+        ...formData,
+        neighborhoods: finalNeighborhoods
+      };
+      delete submitData.other_neighborhood; // Remove temporary field
+
+      const response = await apiClient.post('/profiles/job-seeker', submitData);
       onProfileCreated(response.data);
     } catch (err) {
       alert(err.response?.data?.detail || 'Erreur lors de la création du profil');
@@ -1078,6 +1094,18 @@ const JobSeekerProfileForm = ({ onProfileCreated, staticData }) => {
     setFormData({ ...formData, [field]: newArray });
   };
 
+  const handleNeighborhoodChange = (neighborhood) => {
+    toggleArrayValue(formData.neighborhoods, neighborhood, 'neighborhoods');
+    
+    // Clear other_neighborhood if "Autre" is unchecked
+    if (neighborhood === 'Autre' && formData.neighborhoods.includes('Autre')) {
+      setFormData({ ...formData, other_neighborhood: '' });
+    }
+  };
+
+  // Check if "Autre" is selected to show custom input
+  const showOtherNeighborhoodInput = formData.neighborhoods.includes('Autre');
+
   return (
     <div className="min-h-screen bg-gray-50">
       <Header />
@@ -1085,16 +1113,16 @@ const JobSeekerProfileForm = ({ onProfileCreated, staticData }) => {
       <div className="max-w-3xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
         <Card>
           <CardHeader>
-            <CardTitle className="text-2xl">Créez votre profil</CardTitle>
+            <CardTitle className="text-2xl">{t('createProfile')}</CardTitle>
             <CardDescription>
-              Dites-nous en plus sur vous pour que les employeurs puissent vous découvrir
+              {t('profileDescription')}
             </CardDescription>
           </CardHeader>
           <CardContent>
             <form onSubmit={handleSubmit} className="space-y-6">
               <div className="grid md:grid-cols-2 gap-4">
                 <div>
-                  <Label htmlFor="first_name">Prénom *</Label>
+                  <Label htmlFor="first_name">{t('firstName')} *</Label>
                   <Input
                     id="first_name"
                     value={formData.first_name}
@@ -1104,7 +1132,7 @@ const JobSeekerProfileForm = ({ onProfileCreated, staticData }) => {
                 </div>
                 
                 <div>
-                  <Label htmlFor="last_name">Nom *</Label>
+                  <Label htmlFor="last_name">{t('lastName')} *</Label>
                   <Input
                     id="last_name"
                     value={formData.last_name}
@@ -1115,7 +1143,7 @@ const JobSeekerProfileForm = ({ onProfileCreated, staticData }) => {
               </div>
 
               <div>
-                <Label htmlFor="phone">Téléphone</Label>
+                <Label htmlFor="phone">{t('phone')}</Label>
                 <Input
                   id="phone"
                   type="tel"
@@ -1126,25 +1154,39 @@ const JobSeekerProfileForm = ({ onProfileCreated, staticData }) => {
               </div>
 
               <div>
-                <Label>Quartiers où vous souhaitez travailler</Label>
+                <Label>{t('neighborhoods')}</Label>
                 <div className="grid grid-cols-2 md:grid-cols-3 gap-2 mt-2">
                   {staticData.neighborhoods.map((neighborhood) => (
                     <div key={neighborhood} className="flex items-center space-x-2">
                       <Checkbox
                         id={`neighborhood-${neighborhood}`}
                         checked={formData.neighborhoods.includes(neighborhood)}
-                        onCheckedChange={() => toggleArrayValue(formData.neighborhoods, neighborhood, 'neighborhoods')}
+                        onCheckedChange={() => handleNeighborhoodChange(neighborhood)}
                       />
                       <Label htmlFor={`neighborhood-${neighborhood}`} className="text-sm">
-                        {neighborhood}
+                        {neighborhood === 'Autre' ? t('otherNeighborhood') : neighborhood}
                       </Label>
                     </div>
                   ))}
                 </div>
+
+                {/* Custom neighborhood input */}
+                {showOtherNeighborhoodInput && (
+                  <div className="mt-4">
+                    <Label htmlFor="other_neighborhood">{t('specifyOtherNeighborhood')}</Label>
+                    <Input
+                      id="other_neighborhood"
+                      value={formData.other_neighborhood}
+                      onChange={(e) => setFormData({...formData, other_neighborhood: e.target.value})}
+                      placeholder={t('otherNeighborhoodPlaceholder')}
+                      className="mt-2"
+                    />
+                  </div>
+                )}
               </div>
 
               <div>
-                <Label>Vos soft skills</Label>
+                <Label>{t('yourSoftSkills')}</Label>
                 <div className="grid grid-cols-2 md:grid-cols-3 gap-2 mt-2">
                   {staticData.softSkills.map((skill) => (
                     <div key={skill.value} className="flex items-center space-x-2">
@@ -1162,18 +1204,18 @@ const JobSeekerProfileForm = ({ onProfileCreated, staticData }) => {
               </div>
 
               <div>
-                <Label htmlFor="motivation_text">Pourquoi voulez-vous travailler? (Optionnel)</Label>
+                <Label htmlFor="motivation_text">{t('motivation')}</Label>
                 <Textarea
                   id="motivation_text"
                   value={formData.motivation_text}
                   onChange={(e) => setFormData({...formData, motivation_text: e.target.value})}
-                  placeholder="Parlez de votre motivation, vos objectifs..."
+                  placeholder={t('motivationPlaceholder')}
                   rows={3}
                 />
               </div>
 
               <div>
-                <Label>Jours de disponibilité</Label>
+                <Label>{t('availability')}</Label>
                 <div className="grid grid-cols-2 md:grid-cols-4 gap-2 mt-2">
                   {availabilityDays.map((day) => (
                     <div key={day.value} className="flex items-center space-x-2">
@@ -1191,25 +1233,25 @@ const JobSeekerProfileForm = ({ onProfileCreated, staticData }) => {
               </div>
 
               <div>
-                <Label htmlFor="availability_hours">Horaires préférés</Label>
+                <Label htmlFor="availability_hours">{t('preferredHours')}</Label>
                 <Select 
                   value={formData.availability_hours} 
                   onValueChange={(value) => setFormData({...formData, availability_hours: value})}
                 >
                   <SelectTrigger>
-                    <SelectValue placeholder="Sélectionner vos horaires préférés" />
+                    <SelectValue placeholder={t('preferredHours')} />
                   </SelectTrigger>
                   <SelectContent>
-                    <SelectItem value="morning">Matin (8h-12h)</SelectItem>
-                    <SelectItem value="afternoon">Après-midi (12h-17h)</SelectItem>
-                    <SelectItem value="evening">Soir (17h-22h)</SelectItem>
-                    <SelectItem value="flexible">Flexible</SelectItem>
+                    <SelectItem value="morning">{t('morning')}</SelectItem>
+                    <SelectItem value="afternoon">{t('afternoon')}</SelectItem>
+                    <SelectItem value="evening">{t('evening')}</SelectItem>
+                    <SelectItem value="flexible">{t('flexible')}</SelectItem>
                   </SelectContent>
                 </Select>
               </div>
 
               <Button type="submit" className="w-full" disabled={loading}>
-                {loading ? 'Création en cours...' : 'Créer mon profil'}
+                {loading ? `${t('loading')}` : t('createMyProfile')}
               </Button>
             </form>
           </CardContent>
