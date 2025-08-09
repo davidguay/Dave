@@ -509,6 +509,104 @@ async def get_my_applications(current_user: User = Depends(get_current_user)):
     
     return applications
 
+@api_router.get("/applications/employer")
+async def get_employer_applications(current_user: User = Depends(get_current_user)):
+    """Get all applications for jobs posted by this employer"""
+    if current_user.role != UserRole.EMPLOYER:
+        raise HTTPException(status_code=403, detail="Access denied")
+    
+    # Get employer profile
+    employer = await db.employer_profiles.find_one({"user_id": current_user.id})
+    if not employer:
+        raise HTTPException(status_code=400, detail="Employer profile required")
+    
+    # Get all applications for this employer's jobs
+    applications = await db.job_applications.find({"employer_id": employer["id"]}).sort("applied_at", -1).to_list(200)
+    
+    # Enrich with job information
+    enriched_applications = []
+    for app in applications:
+        # Remove MongoDB ObjectId
+        if '_id' in app:
+            del app['_id']
+            
+        job = await db.jobs.find_one({"id": app["job_id"]})
+        if job:
+            app["job_title"] = job["title"]
+            app["job_type"] = job["job_type"]
+            app["job_neighborhood"] = job["neighborhood"]
+        
+        enriched_applications.append(app)
+    
+    return enriched_applications
+
+@api_router.put("/applications/{application_id}/status")
+async def update_application_status(
+    application_id: str, 
+    status_update: JobApplicationStatusUpdate, 
+    current_user: User = Depends(get_current_user)
+):
+    """Update application status (employer only)"""
+    if current_user.role != UserRole.EMPLOYER:
+        raise HTTPException(status_code=403, detail="Access denied")
+    
+    # Get employer profile
+    employer = await db.employer_profiles.find_one({"user_id": current_user.id})
+    if not employer:
+        raise HTTPException(status_code=400, detail="Employer profile required")
+    
+    # Find application and verify it belongs to this employer
+    application = await db.job_applications.find_one({"id": application_id})
+    if not application:
+        raise HTTPException(status_code=404, detail="Application not found")
+    
+    if application["employer_id"] != employer["id"]:
+        raise HTTPException(status_code=403, detail="Not authorized to update this application")
+    
+    # Update application status
+    await db.job_applications.update_one(
+        {"id": application_id},
+        {
+            "$set": {
+                "status": status_update.status,
+                "updated_at": datetime.utcnow(),
+                **({"employer_notes": status_update.employer_notes} if status_update.employer_notes else {})
+            }
+        }
+    )
+    
+    return {"message": "Application status updated successfully", "status": status_update.status}
+
+@api_router.get("/applications/stats")
+async def get_application_stats(current_user: User = Depends(get_current_user)):
+    """Get application statistics for employer dashboard"""
+    if current_user.role != UserRole.EMPLOYER:
+        raise HTTPException(status_code=403, detail="Access denied")
+    
+    # Get employer profile
+    employer = await db.employer_profiles.find_one({"user_id": current_user.id})
+    if not employer:
+        return {"total": 0, "pending": 0, "reviewed": 0, "contacted": 0, "accepted": 0, "rejected": 0}
+    
+    # Get application counts by status
+    pipeline = [
+        {"$match": {"employer_id": employer["id"]}},
+        {"$group": {"_id": "$status", "count": {"$sum": 1}}}
+    ]
+    
+    stats = {}
+    async for result in db.job_applications.aggregate(pipeline):
+        stats[result["_id"]] = result["count"]
+    
+    return {
+        "total": sum(stats.values()),
+        "pending": stats.get("pending", 0),
+        "reviewed": stats.get("reviewed", 0),
+        "contacted": stats.get("contacted", 0),
+        "accepted": stats.get("accepted", 0),
+        "rejected": stats.get("rejected", 0)
+    }
+
 # Data routes
 @api_router.get("/data/neighborhoods")
 async def get_neighborhoods():
