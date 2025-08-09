@@ -1148,20 +1148,36 @@ const JobSeekerDashboard = () => {
   );
 };
 
-// Montreal Neighborhoods with approximate coordinates
+// Montreal Neighborhoods with approximate coordinates - EXPANDED LIST
 const MONTREAL_NEIGHBORHOODS_COORDS = {
-  'Centre-Ville': { lat: 45.5017, lng: -73.5673, bounds: { north: 45.515, south: 45.490, east: -73.550, west: -73.585 }},
-  'Plateau-Mont-Royal': { lat: 45.5196, lng: -73.5738, bounds: { north: 45.535, south: 45.505, east: -73.560, west: -73.590 }},
-  'Rosemont': { lat: 45.5547, lng: -73.5825, bounds: { north: 45.570, south: 45.540, east: -73.565, west: -73.600 }},
-  'Villeray': { lat: 45.5580, lng: -73.6183, bounds: { north: 45.575, south: 45.540, east: -73.600, west: -73.635 }},
-  'Mile-End': { lat: 45.5230, lng: -73.5950, bounds: { north: 45.535, south: 45.510, east: -73.580, west: -73.610 }},
-  'Outremont': { lat: 45.5191, lng: -73.6103, bounds: { north: 45.535, south: 45.505, east: -73.595, west: -73.625 }},
-  'Côte-des-Neiges': { lat: 45.4942, lng: -73.6292, bounds: { north: 45.510, south: 45.480, east: -73.610, west: -73.650 }},
-  'Westmount': { lat: 45.4849, lng: -73.5931, bounds: { north: 45.500, south: 45.470, east: -73.575, west: -73.610 }},
+  // Arrondissements principaux
+  'Ville-Marie (Centre-Ville)': { lat: 45.5017, lng: -73.5673, bounds: { north: 45.515, south: 45.490, east: -73.550, west: -73.585 }},
+  'Le Plateau-Mont-Royal': { lat: 45.5196, lng: -73.5738, bounds: { north: 45.535, south: 45.505, east: -73.560, west: -73.590 }},
+  'Rosemont-La Petite-Patrie': { lat: 45.5547, lng: -73.5825, bounds: { north: 45.570, south: 45.540, east: -73.565, west: -73.600 }},
+  'Villeray-Saint-Michel-Parc-Extension': { lat: 45.5580, lng: -73.6183, bounds: { north: 45.580, south: 45.535, east: -73.600, west: -73.640 }},
+  'Côte-des-Neiges-Notre-Dame-de-Grâce': { lat: 45.4942, lng: -73.6292, bounds: { north: 45.510, south: 45.475, east: -73.610, west: -73.650 }},
+  'Ahuntsic-Cartierville': { lat: 45.5488, lng: -73.6589, bounds: { north: 45.570, south: 45.525, east: -73.635, west: -73.685 }},
+  'Mercier-Hochelaga-Maisonneuve': { lat: 45.5372, lng: -73.5344, bounds: { north: 45.555, south: 45.520, east: -73.515, west: -73.555 }},
+  'Saint-Laurent': { lat: 45.5088, lng: -73.6677, bounds: { north: 45.530, south: 45.485, east: -73.645, west: -73.695 }},
   'Verdun': { lat: 45.4629, lng: -73.5673, bounds: { north: 45.480, south: 45.445, east: -73.545, west: -73.590 }},
-  'Saint-Laurent': { lat: 45.5088, lng: -73.6677, bounds: { north: 45.530, south: 45.490, east: -73.645, west: -73.690 }},
-  'Hochelaga': { lat: 45.5372, lng: -73.5344, bounds: { north: 45.555, south: 45.520, east: -73.515, west: -73.555 }},
-  'Ahuntsic': { lat: 45.5488, lng: -73.6589, bounds: { north: 45.570, south: 45.530, east: -73.635, west: -73.680 }}
+  'LaSalle': { lat: 45.4193, lng: -73.6289, bounds: { north: 45.440, south: 45.400, east: -73.605, west: -73.655 }},
+  'Outremont': { lat: 45.5191, lng: -73.6103, bounds: { north: 45.535, south: 45.505, east: -73.595, west: -73.625 }},
+  'Westmount': { lat: 45.4849, lng: -73.5931, bounds: { north: 45.500, south: 45.470, east: -73.575, west: -73.610 }},
+  'Saint-Léonard': { lat: 45.5879, lng: -73.5947, bounds: { north: 45.605, south: 45.570, east: -73.575, west: -73.615 }},
+  'Anjou': { lat: 45.6110, lng: -73.5615, bounds: { north: 45.630, south: 45.590, east: -73.540, west: -73.580 }},
+  'Montréal-Nord': { lat: 45.6146, lng: -73.6270, bounds: { north: 45.635, south: 45.595, east: -73.605, west: -73.650 }},
+  'Lachine': { lat: 45.4403, lng: -73.6706, bounds: { north: 45.460, south: 45.420, east: -73.650, west: -73.690 }},
+  
+  // Quartiers spécifiques populaires
+  'Vieux-Montréal': { lat: 45.5081, lng: -73.5550, bounds: { north: 45.515, south: 45.500, east: -73.545, west: -73.565 }},
+  'Mile-End': { lat: 45.5230, lng: -73.5950, bounds: { north: 45.535, south: 45.510, east: -73.580, west: -73.610 }},
+  'Saint-Henri': { lat: 45.4741, lng: -73.5863, bounds: { north: 45.485, south: 45.465, east: -73.575, west: -73.595 }},
+  'Griffintown': { lat: 45.4938, lng: -73.5617, bounds: { north: 45.500, south: 45.485, east: -73.555, west: -73.570 }},
+  'Hochelaga': { lat: 45.5465, lng: -73.5387, bounds: { north: 45.555, south: 45.535, east: -73.525, west: -73.555 }},
+  'Little Italy': { lat: 45.5362, lng: -73.6018, bounds: { north: 45.545, south: 45.525, east: -73.590, west: -73.615 }},
+  'Quartier des Spectacles': { lat: 45.5084, lng: -73.5684, bounds: { north: 45.515, south: 45.500, east: -73.560, west: -73.575 }},
+  'Parc-Extension': { lat: 45.5311, lng: -73.6293, bounds: { north: 45.540, south: 45.520, east: -73.620, west: -73.640 }},
+  'Notre-Dame-de-Grâce (NDG)': { lat: 45.4804, lng: -73.6138, bounds: { north: 45.495, south: 45.465, east: -73.600, west: -73.630 }}
 };
 
 // Function to detect neighborhood from coordinates
