@@ -620,8 +620,8 @@ def main():
     application_workflow_tests = [
         ("Enhanced Job Application Process", tester.test_enhanced_job_application_process),
         ("Job Seeker My Applications", tester.test_job_seeker_my_applications),
-        ("Application Status Workflow", employer_tester.test_application_status_workflow),
-        ("Invalid Endpoints", tester.test_invalid_endpoints)
+        ("Cross User Authorization", tester.test_cross_user_authorization),
+        ("Application Status Workflow", employer_tester.test_application_status_workflow)
     ]
     
     # Run job seeker tests
