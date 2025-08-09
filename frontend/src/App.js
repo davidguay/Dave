@@ -1894,14 +1894,50 @@ const EmployerDashboard = () => {
 };
 
 const EmployerProfileForm = ({ onProfileCreated }) => {
+  const { t, language } = useLanguage();
   const [formData, setFormData] = useState({
     company_name: '',
     contact_person: '',
     address: '',
     phone: '',
-    description: ''
+    description: '',
+    company_culture: '',
+    work_environment: '',
+    benefits_offered: '',
+    company_size: '',
+    industry_sector: '',
+    languages_required: [],
+    dress_code: '',
+    training_provided: ''
   });
   const [loading, setLoading] = useState(false);
+  const [staticData, setStaticData] = useState({
+    companySizes: [],
+    industrySectors: [],
+    languages: []
+  });
+
+  useEffect(() => {
+    loadStaticData();
+  }, []);
+
+  const loadStaticData = async () => {
+    try {
+      const [companySizes, industrySectors, languages] = await Promise.all([
+        apiClient.get('/data/company-sizes'),
+        apiClient.get('/data/industry-sectors'),
+        apiClient.get('/data/languages')
+      ]);
+      
+      setStaticData({
+        companySizes: companySizes.data,
+        industrySectors: industrySectors.data,
+        languages: languages.data
+      });
+    } catch (err) {
+      console.error('Error loading static data:', err);
+    }
+  };
 
   const handleSubmit = async (e) => {
     e.preventDefault();
@@ -1917,75 +1953,343 @@ const EmployerProfileForm = ({ onProfileCreated }) => {
     }
   };
 
+  const toggleArrayValue = (array, value, field) => {
+    const newArray = array.includes(value)
+      ? array.filter(item => item !== value)
+      : [...array, value];
+    
+    setFormData({ ...formData, [field]: newArray });
+  };
+
   return (
     <div className="min-h-screen bg-gray-50">
       <Header />
       
-      <div className="max-w-3xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+      <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
         <Card>
           <CardHeader>
-            <CardTitle className="text-2xl">Profil entreprise</CardTitle>
-            <CardDescription>
-              Créez le profil de votre entreprise pour publier des offres d'emploi
+            <CardTitle className="text-3xl text-center">{t('companyProfile')}</CardTitle>
+            <CardDescription className="text-center text-lg">
+              {t('createCompanyProfile')}
             </CardDescription>
+            <div className="bg-blue-50 border border-blue-200 rounded-lg p-4 mt-4">
+              <div className="flex items-start">
+                <Building className="h-5 w-5 text-blue-600 mt-0.5 mr-2 flex-shrink-0" />
+                <div>
+                  <p className="text-sm text-blue-800 font-medium">
+                    💡 {language === 'fr' ? 'Conseil important' : 'Important tip'}
+                  </p>
+                  <p className="text-sm text-blue-700 mt-1">
+                    {language === 'fr' 
+                      ? 'Plus vous remplissez de détails, plus vous attirerez des candidats qualifiés et motivés. Ces informations seront visibles par tous les chercheurs d\'emploi quand ils consultent vos offres.'
+                      : 'The more details you provide, the more you\'ll attract qualified and motivated candidates. This information will be visible to all job seekers when they view your job postings.'
+                    }
+                  </p>
+                </div>
+              </div>
+            </div>
           </CardHeader>
           <CardContent>
-            <form onSubmit={handleSubmit} className="space-y-6">
-              <div>
-                <Label htmlFor="company_name">Nom de l'entreprise *</Label>
-                <Input
-                  id="company_name"
-                  value={formData.company_name}
-                  onChange={(e) => setFormData({...formData, company_name: e.target.value})}
-                  required
-                />
+            <form onSubmit={handleSubmit} className="space-y-8">
+              {/* Section 1: Informations de base */}
+              <div className="border-b pb-6">
+                <h3 className="text-xl font-semibold text-gray-900 mb-4">
+                  📋 {language === 'fr' ? 'Informations de base' : 'Basic Information'}
+                </h3>
+                
+                <div className="grid md:grid-cols-2 gap-6">
+                  <div>
+                    <Label htmlFor="company_name">
+                      {t('companyName')} *
+                    </Label>
+                    <Input
+                      id="company_name"
+                      value={formData.company_name}
+                      onChange={(e) => setFormData({...formData, company_name: e.target.value})}
+                      placeholder="Ex: Restaurant Chez Mario"
+                      required
+                    />
+                  </div>
+
+                  <div>
+                    <Label htmlFor="contact_person">
+                      {t('contactPerson')} *
+                    </Label>
+                    <Input
+                      id="contact_person"
+                      value={formData.contact_person}
+                      onChange={(e) => setFormData({...formData, contact_person: e.target.value})}
+                      placeholder="Ex: Mario Rossi, Gérant"
+                      required
+                    />
+                  </div>
+                </div>
+
+                <div className="grid md:grid-cols-2 gap-6 mt-4">
+                  <div>
+                    <Label htmlFor="address">{t('address')} *</Label>
+                    <Input
+                      id="address"
+                      value={formData.address}
+                      onChange={(e) => setFormData({...formData, address: e.target.value})}
+                      placeholder="123 Rue Saint-Catherine, Montréal, QC"
+                      required
+                    />
+                  </div>
+
+                  <div>
+                    <Label htmlFor="phone">{t('phone')}</Label>
+                    <Input
+                      id="phone"
+                      type="tel"
+                      value={formData.phone}
+                      onChange={(e) => setFormData({...formData, phone: e.target.value})}
+                      placeholder="(514) 123-4567"
+                    />
+                  </div>
+                </div>
+
+                <div className="grid md:grid-cols-2 gap-6 mt-4">
+                  <div>
+                    <Label htmlFor="company_size">
+                      {language === 'fr' ? 'Taille de l\'entreprise' : 'Company Size'}
+                    </Label>
+                    <Select 
+                      value={formData.company_size} 
+                      onValueChange={(value) => setFormData({...formData, company_size: value})}
+                    >
+                      <SelectTrigger>
+                        <SelectValue placeholder={language === 'fr' ? 'Sélectionnez...' : 'Select...'} />
+                      </SelectTrigger>
+                      <SelectContent>
+                        {staticData.companySizes.map((size) => (
+                          <SelectItem key={size.value} value={size.value}>
+                            {language === 'fr' ? size.label_fr : size.label_en}
+                          </SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
+                  </div>
+
+                  <div>
+                    <Label htmlFor="industry_sector">
+                      {language === 'fr' ? 'Secteur d\'activité' : 'Industry Sector'}
+                    </Label>
+                    <Select 
+                      value={formData.industry_sector} 
+                      onValueChange={(value) => setFormData({...formData, industry_sector: value})}
+                    >
+                      <SelectTrigger>
+                        <SelectValue placeholder={language === 'fr' ? 'Sélectionnez...' : 'Select...'} />
+                      </SelectTrigger>
+                      <SelectContent>
+                        {staticData.industrySectors.map((sector) => (
+                          <SelectItem key={sector.value} value={sector.value}>
+                            {language === 'fr' ? sector.label_fr : sector.label_en}
+                          </SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
+                  </div>
+                </div>
               </div>
 
-              <div>
-                <Label htmlFor="contact_person">Personne de contact *</Label>
-                <Input
-                  id="contact_person"
-                  value={formData.contact_person}
-                  onChange={(e) => setFormData({...formData, contact_person: e.target.value})}
-                  required
-                />
+              {/* Section 2: Description détaillée */}
+              <div className="border-b pb-6">
+                <h3 className="text-xl font-semibold text-gray-900 mb-4">
+                  ✨ {language === 'fr' ? 'Décrivez votre entreprise' : 'Describe Your Company'}
+                </h3>
+
+                <div>
+                  <Label htmlFor="description" className="text-base font-medium">
+                    {t('companyDescription')} *
+                  </Label>
+                  <div className="bg-yellow-50 border border-yellow-200 rounded-lg p-3 mt-1 mb-2">
+                    <p className="text-sm text-yellow-800">
+                      <strong>🎯 {language === 'fr' ? 'Instructions importantes' : 'Important Instructions'} :</strong>
+                    </p>
+                    <ul className="text-sm text-yellow-700 mt-1 space-y-1">
+                      <li>• {language === 'fr' 
+                        ? 'Décrivez ce qui rend votre entreprise unique et attrayante'
+                        : 'Describe what makes your company unique and attractive'
+                      }</li>
+                      <li>• {language === 'fr' 
+                        ? 'Mentionnez votre mission, vos valeurs, votre histoire'
+                        : 'Mention your mission, values, and story'
+                      }</li>
+                      <li>• {language === 'fr' 
+                        ? 'Expliquez pourquoi c\'est un bon endroit pour commencer une carrière'
+                        : 'Explain why it\'s a great place to start a career'
+                      }</li>
+                      <li>• {language === 'fr' 
+                        ? 'Cette description sera vue par TOUS les candidats potentiels'
+                        : 'This description will be seen by ALL potential candidates'
+                      }</li>
+                    </ul>
+                  </div>
+                  <Textarea
+                    id="description"
+                    value={formData.description}
+                    onChange={(e) => setFormData({...formData, description: e.target.value})}
+                    placeholder={language === 'fr' 
+                      ? 'Ex: Nous sommes une pizzeria familiale établie depuis 15 ans dans le cœur de Montréal. Notre mission est d\'offrir des pizzas authentiques dans une atmosphère chaleureuse. Nous croyons en la formation de nos employés et plusieurs de nos gérants ont commencé comme serveurs. Nous offrons un environnement de travail respectueux où chacun peut apprendre et grandir...'
+                      : 'Ex: We are a family pizzeria established 15 years ago in the heart of Montreal. Our mission is to offer authentic pizzas in a warm atmosphere. We believe in training our employees and several of our managers started as servers. We offer a respectful work environment where everyone can learn and grow...'
+                    }
+                    rows={5}
+                    required
+                  />
+                  <div className="text-xs text-gray-500 mt-1">
+                    {language === 'fr' 
+                      ? 'Minimum recommandé: 100 mots pour bien décrire votre entreprise'
+                      : 'Recommended minimum: 100 words to properly describe your company'
+                    }
+                  </div>
+                </div>
+
+                <div className="mt-6">
+                  <Label htmlFor="company_culture">
+                    🏢 {language === 'fr' ? 'Culture d\'entreprise et valeurs' : 'Company Culture & Values'}
+                  </Label>
+                  <Textarea
+                    id="company_culture"
+                    value={formData.company_culture}
+                    onChange={(e) => setFormData({...formData, company_culture: e.target.value})}
+                    placeholder={language === 'fr' 
+                      ? 'Ex: Nous valorisons le travail d\'équipe, l\'honnêteté, et l\'apprentissage continu. Notre équipe est comme une famille où nous nous entraidons. Nous croyons que chaque employé mérite respect et reconnaissance...'
+                      : 'Ex: We value teamwork, honesty, and continuous learning. Our team is like a family where we help each other. We believe every employee deserves respect and recognition...'
+                    }
+                    rows={3}
+                  />
+                </div>
+
+                <div className="mt-6">
+                  <Label htmlFor="work_environment">
+                    🌟 {language === 'fr' ? 'Environnement de travail' : 'Work Environment'}
+                  </Label>
+                  <Textarea
+                    id="work_environment"
+                    value={formData.work_environment}
+                    onChange={(e) => setFormData({...formData, work_environment: e.target.value})}
+                    placeholder={language === 'fr' 
+                      ? 'Ex: Ambiance décontractée et dynamique. Local moderne avec cuisine ouverte. Équipe jeune et énergique. Musique d\'ambiance. Pas de stress inutile - nous préférons la communication ouverte...'
+                      : 'Ex: Relaxed and dynamic atmosphere. Modern location with open kitchen. Young and energetic team. Ambient music. No unnecessary stress - we prefer open communication...'
+                    }
+                    rows={3}
+                  />
+                </div>
               </div>
 
-              <div>
-                <Label htmlFor="address">Adresse *</Label>
-                <Input
-                  id="address"
-                  value={formData.address}
-                  onChange={(e) => setFormData({...formData, address: e.target.value})}
-                  placeholder="123 Rue Saint-Catherine, Montréal, QC"
-                  required
-                />
+              {/* Section 3: Avantages et conditions */}
+              <div className="border-b pb-6">
+                <h3 className="text-xl font-semibold text-gray-900 mb-4">
+                  🎁 {language === 'fr' ? 'Avantages et conditions de travail' : 'Benefits & Working Conditions'}
+                </h3>
+
+                <div>
+                  <Label htmlFor="benefits_offered">
+                    {language === 'fr' ? 'Avantages offerts' : 'Benefits Offered'}
+                  </Label>
+                  <Textarea
+                    id="benefits_offered"
+                    value={formData.benefits_offered}
+                    onChange={(e) => setFormData({...formData, benefits_offered: e.target.value})}
+                    placeholder={language === 'fr' 
+                      ? 'Ex: • Repas gratuits pendant les quarts de travail • Pourboires partagés équitablement • Horaires flexibles pour étudiants • Formation payée • Rabais employé 20% • Possibilités d\'avancement • Ambiance de travail conviviale...'
+                      : 'Ex: • Free meals during shifts • Tips shared fairly • Flexible schedules for students • Paid training • 20% employee discount • Advancement opportunities • Friendly work atmosphere...'
+                    }
+                    rows={4}
+                  />
+                </div>
+
+                <div className="grid md:grid-cols-2 gap-6 mt-6">
+                  <div>
+                    <Label htmlFor="dress_code">
+                      👔 {language === 'fr' ? 'Code vestimentaire / Uniforme' : 'Dress Code / Uniform'}
+                    </Label>
+                    <Textarea
+                      id="dress_code"
+                      value={formData.dress_code}
+                      onChange={(e) => setFormData({...formData, dress_code: e.target.value})}
+                      placeholder={language === 'fr' 
+                        ? 'Ex: Uniforme fourni (polo noir et pantalon). Chaussures fermées requises. Style décontracté acceptable.'
+                        : 'Ex: Uniform provided (black polo and pants). Closed shoes required. Casual style acceptable.'
+                      }
+                      rows={2}
+                    />
+                  </div>
+
+                  <div>
+                    <Label htmlFor="training_provided">
+                      📚 {language === 'fr' ? 'Formation et développement' : 'Training & Development'}
+                    </Label>
+                    <Textarea
+                      id="training_provided"
+                      value={formData.training_provided}
+                      onChange={(e) => setFormData({...formData, training_provided: e.target.value})}
+                      placeholder={language === 'fr' 
+                        ? 'Ex: Formation complète de 2 semaines. Mentorat avec employé expérimenté. Formation continue en service clientèle.'
+                        : 'Ex: Complete 2-week training. Mentorship with experienced employee. Ongoing customer service training.'
+                      }
+                      rows={2}
+                    />
+                  </div>
+                </div>
               </div>
 
+              {/* Section 4: Exigences linguistiques */}
               <div>
-                <Label htmlFor="phone">Téléphone</Label>
-                <Input
-                  id="phone"
-                  type="tel"
-                  value={formData.phone}
-                  onChange={(e) => setFormData({...formData, phone: e.target.value})}
-                  placeholder="(514) 123-4567"
-                />
+                <h3 className="text-xl font-semibold text-gray-900 mb-4">
+                  🗣️ {language === 'fr' ? 'Exigences linguistiques' : 'Language Requirements'}
+                </h3>
+
+                <div>
+                  <Label>{language === 'fr' ? 'Langues requises ou préférées' : 'Required or Preferred Languages'}</Label>
+                  <div className="grid grid-cols-2 md:grid-cols-3 gap-2 mt-2">
+                    {staticData.languages.map((lang) => (
+                      <div key={lang.value} className="flex items-center space-x-2">
+                        <Checkbox
+                          id={`lang-${lang.value}`}
+                          checked={formData.languages_required.includes(lang.value)}
+                          onCheckedChange={() => toggleArrayValue(formData.languages_required, lang.value, 'languages_required')}
+                        />
+                        <Label htmlFor={`lang-${lang.value}`} className="text-sm">
+                          {language === 'fr' ? lang.label_fr : lang.label_en}
+                        </Label>
+                      </div>
+                    ))}
+                  </div>
+                </div>
               </div>
 
-              <div>
-                <Label htmlFor="description">Description de l'entreprise</Label>
-                <Textarea
-                  id="description"
-                  value={formData.description}
-                  onChange={(e) => setFormData({...formData, description: e.target.value})}
-                  placeholder="Décrivez votre entreprise, vos valeurs, votre environnement de travail..."
-                  rows={4}
-                />
+              <div className="bg-green-50 border border-green-200 rounded-lg p-4">
+                <div className="flex items-start">
+                  <Star className="h-5 w-5 text-green-600 mt-0.5 mr-2 flex-shrink-0" />
+                  <div>
+                    <p className="text-sm text-green-800 font-medium">
+                      🎯 {language === 'fr' ? 'Rappel important' : 'Important Reminder'}
+                    </p>
+                    <p className="text-sm text-green-700 mt-1">
+                      {language === 'fr' 
+                        ? 'Toutes ces informations seront visibles par les chercheurs d\'emploi et les aideront à décider s\'ils veulent postuler chez vous. Plus vous êtes transparent et détaillé, plus vous attirerez des candidats qui correspondent vraiment à votre entreprise !'
+                        : 'All this information will be visible to job seekers and will help them decide if they want to apply to your company. The more transparent and detailed you are, the more you\'ll attract candidates who truly fit your company!'
+                      }
+                    </p>
+                  </div>
+                </div>
               </div>
 
-              <Button type="submit" className="w-full" disabled={loading}>
-                {loading ? 'Création en cours...' : 'Créer le profil entreprise'}
+              <Button type="submit" className="w-full text-lg py-3" disabled={loading}>
+                {loading ? (
+                  <>
+                    <div className="animate-spin rounded-full h-5 w-5 border-b-2 border-white mr-2"></div>
+                    {language === 'fr' ? 'Création en cours...' : 'Creating...'}
+                  </>
+                ) : (
+                  <>
+                    <Building className="h-5 w-5 mr-2" />
+                    {t('createCompanyProfile2')}
+                  </>
+                )}
               </Button>
             </form>
           </CardContent>
