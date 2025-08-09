@@ -101,3 +101,62 @@
 #====================================================================================================
 # Testing Data - Main Agent and testing sub agent both should log testing data below this section
 #====================================================================================================
+
+user_problem_statement: "Enhance the employer's company description field in their profile/registration form, ensuring clear instructions to describe their company uniquely and confirming this description is visible to job seekers. Complete the enhancement of the employer's company description field and ensure its visibility to job seekers as requested."
+
+backend:
+  - task: "Enhance EmployerProfile model with detailed company description fields"
+    implemented: false
+    working: "NA"
+    file: "/app/backend/server.py"
+    stuck_count: 0
+    priority: "high"
+    needs_retesting: true
+    status_history:
+      - working: "NA"
+        agent: "main"
+        comment: "Starting enhancement of employer profile model with maximum company information fields"
+
+frontend:
+  - task: "Enhance employer profile form with detailed company description instructions and fields"
+    implemented: false
+    working: "NA"
+    file: "/app/frontend/src/App.js"
+    stuck_count: 0
+    priority: "high"
+    needs_retesting: true
+    status_history:
+      - working: "NA"
+        agent: "main"
+        comment: "Starting enhancement of employer profile form with maximum information prompts"
+
+  - task: "Ensure company description visibility to job seekers in job listings and profiles"
+    implemented: false
+    working: "NA"
+    file: "/app/frontend/src/App.js"
+    stuck_count: 0
+    priority: "high"
+    needs_retesting: true
+    status_history:
+      - working: "NA"
+        agent: "main"
+        comment: "Need to verify and enhance company description display for job seekers"
+
+metadata:
+  created_by: "main_agent"
+  version: "1.0"
+  test_sequence: 0
+  run_ui: false
+
+test_plan:
+  current_focus:
+    - "Enhance EmployerProfile model with detailed company description fields"
+    - "Enhance employer profile form with detailed company description instructions and fields"
+    - "Ensure company description visibility to job seekers in job listings and profiles"
+  stuck_tasks: []
+  test_all: false
+  test_priority: "high_first"
+
+agent_communication:
+  - agent: "main"
+    message: "Starting comprehensive enhancement of employer company description functionality with maximum detail fields and clear visibility to job seekers"
