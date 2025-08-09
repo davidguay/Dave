@@ -142,25 +142,51 @@ class JobCiteAPITester:
         return all_passed
 
     def test_job_seeker_profile_creation(self):
-        """Test job seeker profile creation"""
+        """Test job seeker profile creation with enhanced fields"""
         profile_data = {
-            "first_name": "Jean",
-            "last_name": "Dupont",
-            "phone": "(514) 123-4567",
-            "neighborhoods": ["Centre-Ville", "Plateau-Mont-Royal"],
-            "soft_skills": ["reliable", "punctual", "motivated"],
-            "motivation_text": "Je suis très motivé à travailler et apprendre!",
-            "availability_days": ["monday", "tuesday", "wednesday", "thursday", "friday"],
-            "availability_hours": "flexible"
+            "first_name": "Sophie",
+            "last_name": "Martineau",
+            "phone": "(514) 555-0123",
+            "neighborhoods": ["Le Plateau-Mont-Royal", "Ville-Marie (Centre-Ville)"],
+            "soft_skills": ["reliable", "punctual", "motivated", "team_player"],
+            "motivation_text": "Je suis une personne dynamique et passionnée par le service à la clientèle. J'ai toujours aimé travailler dans des environnements où je peux interagir avec les gens et créer des expériences positives. Je suis très motivée à apprendre de nouvelles compétences et à contribuer au succès de l'équipe.",
+            "availability_days": ["monday", "tuesday", "wednesday", "thursday", "friday", "saturday"],
+            "availability_hours": "flexible",
+            "work_time_preference": "temps_partiel",
+            "start_date_availability": "immédiatement",
+            "experiences": [
+                {
+                    "company": "Café Central",
+                    "position": "Serveuse",
+                    "duration": "6 mois",
+                    "description": "Service à la clientèle, prise de commandes, caisse"
+                },
+                {
+                    "company": "Boutique Mode Plus",
+                    "position": "Vendeuse",
+                    "duration": "1 an",
+                    "description": "Vente au détail, conseil clientèle, gestion inventaire"
+                }
+            ]
         }
         
         success, response = self.run_test(
-            "Create Job Seeker Profile",
+            "Create Enhanced Job Seeker Profile",
             "POST",
             "/profiles/job-seeker",
             200,
             data=profile_data
         )
+        
+        if success:
+            print(f"   Profile: {response.get('first_name')} {response.get('last_name')}")
+            print(f"   Phone: {response.get('phone')}")
+            print(f"   Neighborhoods: {response.get('neighborhoods')}")
+            print(f"   Soft Skills: {response.get('soft_skills')}")
+            print(f"   Work Preference: {response.get('work_time_preference')}")
+            print(f"   Start Date: {response.get('start_date_availability')}")
+            print(f"   Experiences: {len(response.get('experiences', []))} entries")
+        
         return success
 
     def test_get_job_seeker_profile(self):
