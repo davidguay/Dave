@@ -1886,13 +1886,25 @@ const JobSeekerProfileForm = ({ onProfileCreated, staticData }) => {
 };
 
 const EmployerDashboard = () => {
+  const { t, language } = useLanguage();
   const [profile, setProfile] = useState(null);
-  const [jobs, setJobs] = useState([]);
+  const [applications, setApplications] = useState([]);
+  const [stats, setStats] = useState({});
   const [loading, setLoading] = useState(true);
+  const [selectedStatus, setSelectedStatus] = useState('all');
+  const [applicationStatuses, setApplicationStatuses] = useState([]);
 
   useEffect(() => {
     loadProfile();
+    loadApplicationStatuses();
   }, []);
+
+  useEffect(() => {
+    if (profile) {
+      loadApplications();
+      loadStats();
+    }
+  }, [profile, selectedStatus]);
 
   const loadProfile = async () => {
     try {
@@ -1902,14 +1914,73 @@ const EmployerDashboard = () => {
       if (err.response?.status !== 404) {
         console.error('Error loading profile:', err);
       }
+    }
+  };
+
+  const loadApplicationStatuses = async () => {
+    try {
+      const response = await apiClient.get('/data/application-statuses');
+      setApplicationStatuses(response.data);
+    } catch (err) {
+      console.error('Error loading application statuses:', err);
+    }
+  };
+
+  const loadApplications = async () => {
+    setLoading(true);
+    try {
+      const response = await apiClient.get('/applications/employer');
+      let filteredApplications = response.data;
+      
+      if (selectedStatus !== 'all') {
+        filteredApplications = response.data.filter(app => app.status === selectedStatus);
+      }
+      
+      setApplications(filteredApplications);
+    } catch (err) {
+      console.error('Error loading applications:', err);
     } finally {
       setLoading(false);
     }
   };
 
-  if (loading) {
-    return <div className="min-h-screen bg-gray-50 flex items-center justify-center">Chargement...</div>;
-  }
+  const loadStats = async () => {
+    try {
+      const response = await apiClient.get('/applications/stats');
+      setStats(response.data);
+    } catch (err) {
+      console.error('Error loading stats:', err);
+    }
+  };
+
+  const updateApplicationStatus = async (applicationId, newStatus) => {
+    try {
+      await apiClient.put(`/applications/${applicationId}/status`, { status: newStatus });
+      loadApplications(); // Refresh applications
+      loadStats(); // Refresh stats
+    } catch (err) {
+      alert(err.response?.data?.detail || 'Erreur lors de la mise à jour');
+    }
+  };
+
+  const getStatusBadgeColor = (status) => {
+    const statusInfo = applicationStatuses.find(s => s.value === status);
+    if (!statusInfo) return 'secondary';
+    
+    const colorMap = {
+      gray: 'secondary',
+      blue: 'default',
+      yellow: 'outline',
+      green: 'default',
+      red: 'destructive'
+    };
+    return colorMap[statusInfo.color] || 'secondary';
+  };
+
+  const getStatusLabel = (status) => {
+    const statusInfo = applicationStatuses.find(s => s.value === status);
+    return statusInfo ? (language === 'fr' ? statusInfo.label_fr : statusInfo.label_en) : status;
+  };
 
   if (!profile) {
     return <EmployerProfileForm onProfileCreated={setProfile} />;
@@ -1920,24 +1991,374 @@ const EmployerDashboard = () => {
       <Header />
       
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+        {/* Welcome Section */}
         <div className="mb-8">
-          <h2 className="text-2xl font-bold text-gray-900 mb-2">
-            Tableau de bord - {profile.company_name}
+          <h2 className="text-3xl font-bold text-gray-900 mb-2">
+            {t('employerDashboard')} - {profile.company_name}
           </h2>
           <p className="text-gray-600">
-            Gérez vos offres d'emploi et candidatures
+            {language === 'fr' 
+              ? 'Gérez vos candidatures et trouvez les meilleurs talents pour votre équipe'
+              : 'Manage your applications and find the best talents for your team'
+            }
           </p>
         </div>
 
-        <div className="text-center py-12">
-          <Briefcase className="h-16 w-16 text-gray-400 mx-auto mb-4" />
-          <h3 className="text-xl font-semibold text-gray-900 mb-2">
-            Fonctionnalités employeur en cours de développement
-          </h3>
-          <p className="text-gray-600">
-            La publication d'offres et la gestion des candidatures seront bientôt disponibles.
-          </p>
+        {/* Stats Cards */}
+        <div className="grid grid-cols-2 md:grid-cols-6 gap-4 mb-8">
+          <Card className="p-4">
+            <div className="text-center">
+              <div className="text-2xl font-bold text-blue-600">{stats.total || 0}</div>
+              <div className="text-sm text-gray-600">
+                {language === 'fr' ? 'Total' : 'Total'}
+              </div>
+            </div>
+          </Card>
+          
+          <Card className="p-4">
+            <div className="text-center">
+              <div className="text-2xl font-bold text-gray-600">{stats.pending || 0}</div>
+              <div className="text-sm text-gray-600">
+                {language === 'fr' ? 'En attente' : 'Pending'}
+              </div>
+            </div>
+          </Card>
+          
+          <Card className="p-4">
+            <div className="text-center">
+              <div className="text-2xl font-bold text-blue-600">{stats.reviewed || 0}</div>
+              <div className="text-sm text-gray-600">
+                {language === 'fr' ? 'Examiné' : 'Reviewed'}
+              </div>
+            </div>
+          </Card>
+          
+          <Card className="p-4">
+            <div className="text-center">
+              <div className="text-2xl font-bold text-yellow-600">{stats.contacted || 0}</div>
+              <div className="text-sm text-gray-600">
+                {language === 'fr' ? 'Contacté' : 'Contacted'}
+              </div>
+            </div>
+          </Card>
+          
+          <Card className="p-4">
+            <div className="text-center">
+              <div className="text-2xl font-bold text-green-600">{stats.accepted || 0}</div>
+              <div className="text-sm text-gray-600">
+                {language === 'fr' ? 'Accepté' : 'Accepted'}
+              </div>
+            </div>
+          </Card>
+          
+          <Card className="p-4">
+            <div className="text-center">
+              <div className="text-2xl font-bold text-red-600">{stats.rejected || 0}</div>
+              <div className="text-sm text-gray-600">
+                {language === 'fr' ? 'Refusé' : 'Rejected'}
+              </div>
+            </div>
+          </Card>
         </div>
+
+        {/* Filter Section */}
+        <Card className="mb-8">
+          <CardHeader>
+            <CardTitle className="flex items-center">
+              <User className="h-5 w-5 mr-2" />
+              {language === 'fr' ? 'Candidatures reçues' : 'Received Applications'}
+            </CardTitle>
+          </CardHeader>
+          <CardContent>
+            <div className="flex items-center space-x-4">
+              <Label htmlFor="status-filter">
+                {language === 'fr' ? 'Filtrer par statut:' : 'Filter by status:'}
+              </Label>
+              <Select value={selectedStatus} onValueChange={setSelectedStatus}>
+                <SelectTrigger className="w-48">
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="all">
+                    {language === 'fr' ? 'Tous les statuts' : 'All statuses'}
+                  </SelectItem>
+                  {applicationStatuses.map((status) => (
+                    <SelectItem key={status.value} value={status.value}>
+                      {language === 'fr' ? status.label_fr : status.label_en}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </div>
+          </CardContent>
+        </Card>
+
+        {/* Applications List */}
+        {loading ? (
+          <div className="text-center py-8">
+            <div className="text-gray-600">
+              {language === 'fr' ? 'Chargement des candidatures...' : 'Loading applications...'}
+            </div>
+          </div>
+        ) : applications.length === 0 ? (
+          <Card>
+            <CardContent className="text-center py-12">
+              <User className="h-16 w-16 text-gray-400 mx-auto mb-4" />
+              <p className="text-gray-600 text-lg mb-2">
+                {language === 'fr' ? 'Aucune candidature trouvée' : 'No applications found'}
+              </p>
+              <p className="text-gray-500">
+                {selectedStatus === 'all' 
+                  ? (language === 'fr' ? 'Aucun candidat n\'a encore postulé pour vos offres' : 'No candidates have applied to your job offers yet')
+                  : (language === 'fr' ? `Aucune candidature avec le statut "${getStatusLabel(selectedStatus)}"` : `No applications with status "${getStatusLabel(selectedStatus)}"`)
+                }
+              </p>
+            </CardContent>
+          </Card>
+        ) : (
+          <div className="space-y-6">
+            {applications.map((application) => (
+              <Card key={application.id} className="hover:shadow-lg transition-shadow">
+                <CardHeader>
+                  <div className="flex justify-between items-start">
+                    <div>
+                      <CardTitle className="text-xl text-gray-900 flex items-center">
+                        <User className="h-5 w-5 mr-2" />
+                        {application.candidate_name}
+                      </CardTitle>
+                      <CardDescription className="flex items-center mt-2">
+                        <Briefcase className="h-4 w-4 mr-1" />
+                        {application.job_title}
+                        <MapPin className="h-4 w-4 ml-4 mr-1" />
+                        {application.job_neighborhood}
+                      </CardDescription>
+                    </div>
+                    <div className="flex items-center space-x-2">
+                      <Badge variant={getStatusBadgeColor(application.status)}>
+                        {getStatusLabel(application.status)}
+                      </Badge>
+                      <div className="text-sm text-gray-500">
+                        {new Date(application.applied_at).toLocaleDateString(language === 'fr' ? 'fr-FR' : 'en-US')}
+                      </div>
+                    </div>
+                  </div>
+                </CardHeader>
+                <CardContent>
+                  {/* Candidate Information */}
+                  <div className="grid md:grid-cols-2 gap-6 mb-6">
+                    {/* Contact & Location */}
+                    <div>
+                      <h4 className="font-medium text-gray-900 mb-3 flex items-center">
+                        <Phone className="h-4 w-4 mr-1" />
+                        {language === 'fr' ? 'Contact & Localisation' : 'Contact & Location'}
+                      </h4>
+                      <div className="space-y-2 text-sm">
+                        {application.candidate_phone && (
+                          <div className="flex items-center">
+                            <Phone className="h-3 w-3 mr-2 text-gray-400" />
+                            <a href={`tel:${application.candidate_phone}`} className="text-blue-600 hover:underline">
+                              {application.candidate_phone}
+                            </a>
+                          </div>
+                        )}
+                        {application.candidate_neighborhoods && application.candidate_neighborhoods.length > 0 && (
+                          <div className="flex items-start">
+                            <MapPin className="h-3 w-3 mr-2 text-gray-400 mt-0.5" />
+                            <div className="flex flex-wrap gap-1">
+                              {application.candidate_neighborhoods.slice(0, 3).map((neighborhood, idx) => (
+                                <Badge key={idx} variant="outline" className="text-xs">
+                                  {neighborhood}
+                                </Badge>
+                              ))}
+                              {application.candidate_neighborhoods.length > 3 && (
+                                <Badge variant="outline" className="text-xs">
+                                  +{application.candidate_neighborhoods.length - 3}
+                                </Badge>
+                              )}
+                            </div>
+                          </div>
+                        )}
+                      </div>
+                    </div>
+
+                    {/* Availability */}
+                    <div>
+                      <h4 className="font-medium text-gray-900 mb-3 flex items-center">
+                        <Clock className="h-4 w-4 mr-1" />
+                        {language === 'fr' ? 'Disponibilité' : 'Availability'}
+                      </h4>
+                      <div className="space-y-2 text-sm">
+                        {application.candidate_availability_days && application.candidate_availability_days.length > 0 && (
+                          <div>
+                            <span className="text-gray-600">
+                              {language === 'fr' ? 'Jours: ' : 'Days: '}
+                            </span>
+                            <span>{application.candidate_availability_days.join(', ')}</span>
+                          </div>
+                        )}
+                        {application.candidate_availability_hours && (
+                          <div>
+                            <span className="text-gray-600">
+                              {language === 'fr' ? 'Horaires: ' : 'Hours: '}
+                            </span>
+                            <span>{application.candidate_availability_hours}</span>
+                          </div>
+                        )}
+                        {application.candidate_work_time_preference && (
+                          <div>
+                            <span className="text-gray-600">
+                              {language === 'fr' ? 'Préférence: ' : 'Preference: '}
+                            </span>
+                            <span>{application.candidate_work_time_preference}</span>
+                          </div>
+                        )}
+                        {application.candidate_start_date_availability && (
+                          <div>
+                            <span className="text-gray-600">
+                              {language === 'fr' ? 'Début: ' : 'Start: '}
+                            </span>
+                            <span>{application.candidate_start_date_availability}</span>
+                          </div>
+                        )}
+                      </div>
+                    </div>
+                  </div>
+
+                  {/* Soft Skills */}
+                  {application.candidate_soft_skills && application.candidate_soft_skills.length > 0 && (
+                    <div className="mb-4">
+                      <h4 className="font-medium text-gray-900 mb-2 flex items-center">
+                        <Star className="h-4 w-4 mr-1" />
+                        {language === 'fr' ? 'Qualités personnelles' : 'Soft Skills'}
+                      </h4>
+                      <div className="flex flex-wrap gap-2">
+                        {application.candidate_soft_skills.map((skill, idx) => (
+                          <Badge key={idx} variant="secondary" className="text-xs">
+                            {skill}
+                          </Badge>
+                        ))}
+                      </div>
+                    </div>
+                  )}
+
+                  {/* Motivation */}
+                  {application.candidate_motivation && (
+                    <div className="mb-4">
+                      <h4 className="font-medium text-gray-900 mb-2 flex items-center">
+                        <Heart className="h-4 w-4 mr-1" />
+                        {language === 'fr' ? 'Motivation' : 'Motivation'}
+                      </h4>
+                      <p className="text-sm text-gray-700 bg-gray-50 p-3 rounded-lg">
+                        "{application.candidate_motivation}"
+                      </p>
+                    </div>
+                  )}
+
+                  {/* Experiences */}
+                  {application.candidate_experiences && application.candidate_experiences.length > 0 && (
+                    <div className="mb-6">
+                      <h4 className="font-medium text-gray-900 mb-2 flex items-center">
+                        <Star className="h-4 w-4 mr-1" />
+                        {language === 'fr' ? 'Expériences' : 'Experiences'}
+                      </h4>
+                      <div className="space-y-3">
+                        {application.candidate_experiences.slice(0, 2).map((exp, idx) => (
+                          <div key={idx} className="bg-gray-50 p-3 rounded-lg">
+                            <div className="flex items-center justify-between mb-1">
+                              <h5 className="font-medium text-sm">{exp.title}</h5>
+                              <Badge variant="outline" className="text-xs">{exp.type}</Badge>
+                            </div>
+                            {exp.description && (
+                              <p className="text-xs text-gray-600">{exp.description.substring(0, 100)}...</p>
+                            )}
+                            {exp.time_period && (
+                              <p className="text-xs text-gray-500 mt-1">{exp.time_period}</p>
+                            )}
+                          </div>
+                        ))}
+                        {application.candidate_experiences.length > 2 && (
+                          <div className="text-center">
+                            <Badge variant="outline" className="text-xs">
+                              +{application.candidate_experiences.length - 2} {language === 'fr' ? 'autres expériences' : 'more experiences'}
+                            </Badge>
+                          </div>
+                        )}
+                      </div>
+                    </div>
+                  )}
+
+                  {/* Application Message */}
+                  {application.message && (
+                    <div className="mb-6">
+                      <h4 className="font-medium text-gray-900 mb-2">
+                        {language === 'fr' ? 'Message de candidature' : 'Application Message'}
+                      </h4>
+                      <p className="text-sm text-gray-700 bg-blue-50 p-3 rounded-lg border border-blue-200">
+                        "{application.message}"
+                      </p>
+                    </div>
+                  )}
+
+                  {/* Action Buttons */}
+                  <div className="flex flex-wrap gap-2 pt-4 border-t">
+                    {application.status === 'pending' && (
+                      <>
+                        <Button
+                          size="sm"
+                          onClick={() => updateApplicationStatus(application.id, 'reviewed')}
+                          className="bg-blue-600 hover:bg-blue-700"
+                        >
+                          <Eye className="h-4 w-4 mr-1" />
+                          {language === 'fr' ? 'Marquer comme examiné' : 'Mark as Reviewed'}
+                        </Button>
+                        <Button
+                          size="sm"
+                          variant="outline"
+                          onClick={() => updateApplicationStatus(application.id, 'contacted')}
+                        >
+                          <Phone className="h-4 w-4 mr-1" />
+                          {language === 'fr' ? 'Contacter' : 'Contact'}
+                        </Button>
+                      </>
+                    )}
+                    
+                    {(application.status === 'reviewed' || application.status === 'contacted') && (
+                      <>
+                        <Button
+                          size="sm"
+                          onClick={() => updateApplicationStatus(application.id, 'accepted')}
+                          className="bg-green-600 hover:bg-green-700"
+                        >
+                          <User className="h-4 w-4 mr-1" />
+                          {language === 'fr' ? 'Accepter' : 'Accept'}
+                        </Button>
+                        <Button
+                          size="sm"
+                          variant="outline"
+                          onClick={() => updateApplicationStatus(application.id, 'rejected')}
+                          className="border-red-300 text-red-600 hover:bg-red-50"
+                        >
+                          {language === 'fr' ? 'Refuser' : 'Reject'}
+                        </Button>
+                      </>
+                    )}
+
+                    {application.candidate_phone && (
+                      <Button
+                        size="sm"
+                        variant="outline"
+                        onClick={() => window.open(`tel:${application.candidate_phone}`)}
+                      >
+                        <Phone className="h-4 w-4 mr-1" />
+                        {language === 'fr' ? 'Appeler' : 'Call'}
+                      </Button>
+                    )}
+                  </div>
+                </CardContent>
+              </Card>
+            ))}
+          </div>
+        )}
       </div>
     </div>
   );
