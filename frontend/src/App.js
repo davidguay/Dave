@@ -244,6 +244,17 @@ const translations = {
     evening: 'Evening (5PM-10PM)',
     flexible: 'Flexible',
     
+    // Work Time Preferences
+    workTimePreference: 'Desired work time',
+    fullTime: 'Full-time (35-40h/week)',
+    partTime: 'Part-time (less than 30h/week)',
+    casual: 'Casual/On-call',
+    weekend: 'Weekends only',
+    evenings: 'Evenings only',
+    student: 'Student schedule (15-25h/week)',
+    summer: 'Summer job only',
+    flexibleHours: 'Flexible hours',
+    
     // Dashboard
     hello: 'Hello',
     discoverOpportunities: 'Discover job opportunities near you',
