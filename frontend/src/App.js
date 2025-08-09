@@ -539,6 +539,7 @@ const RoleSelectionLanding = ({ onRoleSelect }) => {
 
   return (
     <div className="min-h-screen bg-gradient-to-br from-blue-50 to-indigo-100 flex items-center justify-center p-4">
+      <PWAInstallButton />
       <div className="absolute top-6 right-6">
         <LanguageToggle />
       </div>
