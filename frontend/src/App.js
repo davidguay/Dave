@@ -265,6 +265,16 @@ const translations = {
     summer: 'Summer job only',
     flexibleHours: 'Flexible hours',
     
+    // Start Date Availability
+    startDateAvailability: 'Ready to start work when',
+    immediately: 'Immediately',
+    oneWeek: 'In 1 week',
+    twoWeeks: 'In 2 weeks',
+    oneMonth: 'In 1 month',
+    afterSchool: 'After school/session ends',
+    specificDate: 'On a specific date',
+    flexible: 'Flexible',
+    
     // Dashboard
     hello: 'Hello',
     discoverOpportunities: 'Discover job opportunities near you',
