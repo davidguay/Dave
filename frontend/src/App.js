@@ -1094,6 +1094,49 @@ const JobSeekerDashboard = () => {
   );
 };
 
+// Montreal Neighborhoods with approximate coordinates
+const MONTREAL_NEIGHBORHOODS_COORDS = {
+  'Centre-Ville': { lat: 45.5017, lng: -73.5673, bounds: { north: 45.515, south: 45.490, east: -73.550, west: -73.585 }},
+  'Plateau-Mont-Royal': { lat: 45.5196, lng: -73.5738, bounds: { north: 45.535, south: 45.505, east: -73.560, west: -73.590 }},
+  'Rosemont': { lat: 45.5547, lng: -73.5825, bounds: { north: 45.570, south: 45.540, east: -73.565, west: -73.600 }},
+  'Villeray': { lat: 45.5580, lng: -73.6183, bounds: { north: 45.575, south: 45.540, east: -73.600, west: -73.635 }},
+  'Mile-End': { lat: 45.5230, lng: -73.5950, bounds: { north: 45.535, south: 45.510, east: -73.580, west: -73.610 }},
+  'Outremont': { lat: 45.5191, lng: -73.6103, bounds: { north: 45.535, south: 45.505, east: -73.595, west: -73.625 }},
+  'Côte-des-Neiges': { lat: 45.4942, lng: -73.6292, bounds: { north: 45.510, south: 45.480, east: -73.610, west: -73.650 }},
+  'Westmount': { lat: 45.4849, lng: -73.5931, bounds: { north: 45.500, south: 45.470, east: -73.575, west: -73.610 }},
+  'Verdun': { lat: 45.4629, lng: -73.5673, bounds: { north: 45.480, south: 45.445, east: -73.545, west: -73.590 }},
+  'Saint-Laurent': { lat: 45.5088, lng: -73.6677, bounds: { north: 45.530, south: 45.490, east: -73.645, west: -73.690 }},
+  'Hochelaga': { lat: 45.5372, lng: -73.5344, bounds: { north: 45.555, south: 45.520, east: -73.515, west: -73.555 }},
+  'Ahuntsic': { lat: 45.5488, lng: -73.6589, bounds: { north: 45.570, south: 45.530, east: -73.635, west: -73.680 }}
+};
+
+// Function to detect neighborhood from coordinates
+const detectNeighborhoodFromCoords = (lat, lng) => {
+  let closestNeighborhood = 'Autre';
+  let minDistance = Infinity;
+
+  for (const [neighborhood, data] of Object.entries(MONTREAL_NEIGHBORHOODS_COORDS)) {
+    // Check if coordinates are within bounds first (more accurate)
+    if (lat >= data.bounds.south && lat <= data.bounds.north && 
+        lng >= data.bounds.west && lng <= data.bounds.east) {
+      return neighborhood;
+    }
+
+    // Calculate distance as fallback
+    const distance = Math.sqrt(
+      Math.pow(lat - data.lat, 2) + Math.pow(lng - data.lng, 2)
+    );
+
+    if (distance < minDistance) {
+      minDistance = distance;
+      closestNeighborhood = neighborhood;
+    }
+  }
+
+  // If closest neighborhood is too far (outside Montreal), return 'Autre'
+  return minDistance < 0.05 ? closestNeighborhood : 'Autre';
+};
+
 const JobSeekerProfileForm = ({ onProfileCreated, staticData }) => {
   const { t, language } = useLanguage();
   const [formData, setFormData] = useState({
