@@ -78,7 +78,7 @@ const translations = {
     lastName: 'Nom',
     phone: 'Téléphone',
     neighborhoods: 'Quartiers où vous souhaitez travailler',
-    yourSoftSkills: 'Vos soft skills',
+    yourSoftSkills: 'Vos qualités personnelles',
     motivation: 'Pourquoi voulez-vous travailler? (Optionnel)',
     motivationPlaceholder: 'Parlez de votre motivation, vos objectifs...',
     availability: 'Jours de disponibilité',
