@@ -307,8 +307,38 @@ apiClient.interceptors.request.use((config) => {
 });
 
 // Components
+const LanguageToggle = () => {
+  const { language, changeLanguage } = useLanguage();
+  
+  return (
+    <div className="flex items-center space-x-2 bg-white/80 backdrop-blur rounded-full p-1 shadow-sm">
+      <button
+        onClick={() => changeLanguage('fr')}
+        className={`px-3 py-1 rounded-full text-sm font-medium transition-all ${
+          language === 'fr' 
+            ? 'bg-blue-600 text-white shadow-sm' 
+            : 'text-gray-600 hover:text-gray-900'
+        }`}
+      >
+        🇫🇷 FR
+      </button>
+      <button
+        onClick={() => changeLanguage('en')}
+        className={`px-3 py-1 rounded-full text-sm font-medium transition-all ${
+          language === 'en' 
+            ? 'bg-blue-600 text-white shadow-sm' 
+            : 'text-gray-600 hover:text-gray-900'
+        }`}
+      >
+        🇨🇦 EN
+      </button>
+    </div>
+  );
+};
+
 const Header = () => {
   const { user, logout } = useAuth();
+  const { t } = useLanguage();
   const navigate = useNavigate();
 
   return (
@@ -321,23 +351,27 @@ const Header = () => {
           >
             <Briefcase className="h-8 w-8 text-blue-600" />
             <h1 className="text-2xl font-bold text-gray-900">Job Cité</h1>
-            <Badge variant="secondary" className="text-xs">Montréal</Badge>
+            <Badge variant="secondary" className="text-xs">{t('montreal')}</Badge>
           </div>
           
-          {user && (
-            <div className="flex items-center space-x-4">
-              <div className="text-sm text-gray-700">
-                Bonjour, {user.email}
+          <div className="flex items-center space-x-4">
+            <LanguageToggle />
+            
+            {user && (
+              <div className="flex items-center space-x-4">
+                <div className="text-sm text-gray-700">
+                  {t('hello')}, {user.email}
+                </div>
+                <Button 
+                  variant="outline" 
+                  size="sm"
+                  onClick={logout}
+                >
+                  Déconnexion
+                </Button>
               </div>
-              <Button 
-                variant="outline" 
-                size="sm"
-                onClick={logout}
-              >
-                Déconnexion
-              </Button>
-            </div>
-          )}
+            )}
+          </div>
         </div>
       </div>
     </header>
