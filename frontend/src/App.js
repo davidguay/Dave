@@ -9,7 +9,7 @@ import { Textarea } from './components/ui/textarea';
 import { Badge } from './components/ui/badge';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from './components/ui/select';
 import { Checkbox } from './components/ui/checkbox';
-import { MapPin, Briefcase, Clock, Heart, Star, Building, Phone, Mail, User, ChevronRight } from 'lucide-react';
+import { MapPin, Briefcase, Clock, Heart, Star, Building, Phone, Mail, User, ChevronRight, Eye } from 'lucide-react';
 import './App.css';
 
 const BACKEND_URL = process.env.REACT_APP_BACKEND_URL;
