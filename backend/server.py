@@ -413,7 +413,7 @@ async def get_job(job_id: str):
         job["dress_code"] = employer.get("dress_code")
         job["training_provided"] = employer.get("training_provided")
     
-    return Job(**job)
+    return job
 
 # Application routes
 @api_router.post("/applications")
