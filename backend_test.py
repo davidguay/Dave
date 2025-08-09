@@ -369,20 +369,168 @@ class JobCiteAPITester:
         
         return success
 
+    def test_enhanced_job_application_process(self):
+        """Test enhanced job application process with complete candidate profile auto-population"""
+        if not hasattr(self, 'test_job_id') or not self.test_job_id:
+            print("   ⚠️ No job ID available, skipping application test")
+            return True
+        
+        application_data = {
+            "job_id": self.test_job_id,
+            "message": "Je suis très intéressé par ce poste de barista. J'ai de l'expérience en service à la clientèle et je suis disponible immédiatement."
+        }
+        
+        success, response = self.run_test(
+            "Enhanced Job Application with Auto-Profile Population",
+            "POST",
+            "/applications",
+            200,
+            data=application_data
+        )
+        
+        if success:
+            self.test_application_id = response.get('id')
+            print(f"   Application ID: {self.test_application_id}")
+            print(f"   Candidate Name: {response.get('candidate_name')}")
+            print(f"   Candidate Phone: {response.get('candidate_phone')}")
+            print(f"   Candidate Neighborhoods: {response.get('candidate_neighborhoods')}")
+            print(f"   Candidate Soft Skills: {response.get('candidate_soft_skills')}")
+            print(f"   Candidate Motivation: {response.get('candidate_motivation')[:50] if response.get('candidate_motivation') else 'None'}...")
+            print(f"   Candidate Availability Days: {response.get('candidate_availability_days')}")
+            print(f"   Candidate Availability Hours: {response.get('candidate_availability_hours')}")
+            print(f"   Employer ID: {response.get('employer_id')}")
+            
+            # Verify all candidate fields are populated
+            required_fields = ['candidate_name', 'candidate_phone', 'candidate_neighborhoods', 
+                             'candidate_soft_skills', 'candidate_motivation', 'candidate_availability_days', 
+                             'candidate_availability_hours', 'employer_id']
+            
+            populated_fields = sum(1 for field in required_fields if response.get(field))
+            print(f"   Profile fields populated: {populated_fields}/{len(required_fields)}")
+            
+            return populated_fields >= 6  # At least 6 out of 8 fields should be populated
+        
+        return success
+
+    def test_employer_application_management_endpoints(self):
+        """Test new employer application management endpoints"""
+        # Test GET /api/applications/employer
+        success1, response1 = self.run_test(
+            "Get Employer Applications",
+            "GET",
+            "/applications/employer",
+            200
+        )
+        
+        if success1:
+            print(f"   Found {len(response1)} applications for employer")
+            if len(response1) > 0:
+                app = response1[0]
+                print(f"   First application: {app.get('candidate_name')} for {app.get('job_title')}")
+                print(f"   Status: {app.get('status')}")
+                print(f"   Applied at: {app.get('applied_at')}")
+        
+        # Test GET /api/applications/stats
+        success2, response2 = self.run_test(
+            "Get Application Statistics",
+            "GET",
+            "/applications/stats",
+            200
+        )
+        
+        if success2:
+            print(f"   Total applications: {response2.get('total')}")
+            print(f"   Pending: {response2.get('pending')}")
+            print(f"   Reviewed: {response2.get('reviewed')}")
+            print(f"   Contacted: {response2.get('contacted')}")
+            print(f"   Accepted: {response2.get('accepted')}")
+            print(f"   Rejected: {response2.get('rejected')}")
+        
+        # Test GET /api/data/application-statuses
+        success3, response3 = self.run_test(
+            "Get Application Status Options",
+            "GET",
+            "/data/application-statuses",
+            200
+        )
+        
+        if success3:
+            print(f"   Found {len(response3)} status options")
+            for status in response3:
+                print(f"   Status: {status.get('value')} - {status.get('label_fr')} ({status.get('color')})")
+        
+        return success1 and success2 and success3
+
+    def test_application_status_workflow(self):
+        """Test complete application status workflow"""
+        if not hasattr(self, 'test_application_id') or not self.test_application_id:
+            print("   ⚠️ No application ID available, skipping status workflow test")
+            return True
+        
+        # Test status updates: pending → reviewed → contacted → accepted
+        status_updates = [
+            ("reviewed", "Profil intéressant, expérience pertinente"),
+            ("contacted", "Candidat contacté pour entrevue téléphonique"),
+            ("accepted", "Candidat accepté, début lundi prochain")
+        ]
+        
+        all_passed = True
+        for status, notes in status_updates:
+            update_data = {
+                "status": status,
+                "employer_notes": notes
+            }
+            
+            success, response = self.run_test(
+                f"Update Application Status to {status}",
+                "PUT",
+                f"/applications/{self.test_application_id}/status",
+                200,
+                data=update_data
+            )
+            
+            if success:
+                print(f"   Status updated to: {response.get('status')}")
+            
+            all_passed = all_passed and success
+        
+        return all_passed
+
+    def test_job_seeker_my_applications(self):
+        """Test job seeker viewing their applications"""
+        success, response = self.run_test(
+            "Get My Applications (Job Seeker)",
+            "GET",
+            "/applications/my-applications",
+            200
+        )
+        
+        if success:
+            print(f"   Found {len(response)} applications")
+            if len(response) > 0:
+                app = response[0]
+                print(f"   Application: {app.get('job_title')} at {app.get('company_name')}")
+                print(f"   Status: {app.get('status')}")
+        
+        return success
+
     def test_invalid_endpoints(self):
         """Test some invalid endpoints to ensure proper error handling"""
         tests = [
             ("/jobs/invalid-id", "GET", 404, "Invalid Job ID"),
+            ("/applications/invalid-id/status", "PUT", 404, "Invalid Application ID Status Update"),
             ("/profiles/job-seeker", "POST", 400, "Duplicate Profile Creation")  # Should fail since profile exists
         ]
         
         all_passed = True
         for endpoint, method, expected_status, name in tests:
+            data = {"status": "reviewed"} if "status" in endpoint else None
             success, response = self.run_test(
                 name,
                 method,
                 endpoint,
-                expected_status
+                expected_status,
+                data=data
             )
             all_passed = all_passed and success
         
