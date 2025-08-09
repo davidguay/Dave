@@ -1196,7 +1196,7 @@ const JobSeekerProfileForm = ({ onProfileCreated, staticData }) => {
                         onCheckedChange={() => toggleArrayValue(formData.soft_skills, skill.value, 'soft_skills')}
                       />
                       <Label htmlFor={`skill-${skill.value}`} className="text-sm">
-                        {skill.label}
+                        {language === 'fr' ? skill.label_fr : skill.label_en}
                       </Label>
                     </div>
                   ))}
