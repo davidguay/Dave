@@ -1,0 +1,72 @@
+{
+  "name": "Job Cité - Emplois Montréal",
+  "short_name": "Job Cité",
+  "description": "La plateforme d'emploi #1 à Montréal pour jeunes chercheurs d'emploi et employeurs",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#3b82f6",
+  "theme_color": "#1e40af",
+  "orientation": "portrait-primary",
+  "categories": ["business", "employment", "productivity"],
+  "lang": "fr-CA",
+  "scope": "/",
+  "icons": [
+    {
+      "src": "/icon-192x192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "maskable any"
+    },
+    {
+      "src": "/icon-512x512.png", 
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable any"
+    },
+    {
+      "src": "/apple-touch-icon.png",
+      "sizes": "180x180",
+      "type": "image/png"
+    }
+  ],
+  "screenshots": [
+    {
+      "src": "/screenshot-mobile.png",
+      "sizes": "390x844",
+      "type": "image/png",
+      "form_factor": "narrow"
+    },
+    {
+      "src": "/screenshot-desktop.png", 
+      "sizes": "1920x1080",
+      "type": "image/png",
+      "form_factor": "wide"
+    }
+  ],
+  "shortcuts": [
+    {
+      "name": "Chercher un emploi",
+      "short_name": "Recherche",
+      "description": "Accéder directement à la recherche d'emploi",
+      "url": "/?role=job_seeker",
+      "icons": [
+        {
+          "src": "/shortcut-search.png",
+          "sizes": "96x96"
+        }
+      ]
+    },
+    {
+      "name": "Publier une offre", 
+      "short_name": "Recruter",
+      "description": "Publier une offre d'emploi",
+      "url": "/?role=employer",
+      "icons": [
+        {
+          "src": "/shortcut-post.png",
+          "sizes": "96x96"
+        }
+      ]
+    }
+  ]
+}
