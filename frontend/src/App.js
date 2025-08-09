@@ -1340,7 +1340,57 @@ const JobSeekerProfileForm = ({ onProfileCreated, staticData }) => {
               </div>
 
               <div>
-                <Label>{t('neighborhoods')}</Label>
+                <div className="flex items-center justify-between mb-2">
+                  <Label>{t('neighborhoods')}</Label>
+                  <Button
+                    type="button"
+                    variant="outline"
+                    size="sm"
+                    onClick={detectLocation}
+                    disabled={locationState.detecting}
+                    className="text-xs"
+                  >
+                    {locationState.detecting ? (
+                      <>
+                        <div className="animate-spin rounded-full h-3 w-3 border-b-2 border-blue-600 mr-1"></div>
+                        {language === 'fr' ? 'Détection...' : 'Detecting...'}
+                      </>
+                    ) : (
+                      <>
+                        <MapPin className="h-3 w-3 mr-1" />
+                        {language === 'fr' ? 'Détecter ma position' : 'Detect my location'}
+                      </>
+                    )}
+                  </Button>
+                </div>
+
+                {/* Location status messages */}
+                {locationState.detected && locationState.detectedNeighborhood && (
+                  <div className="mb-2 p-2 bg-green-50 border border-green-200 rounded text-sm">
+                    <div className="flex items-center text-green-800">
+                      <MapPin className="h-4 w-4 mr-1" />
+                      {language === 'fr' 
+                        ? `Quartier détecté: ${locationState.detectedNeighborhood}` 
+                        : `Detected area: ${locationState.detectedNeighborhood}`
+                      }
+                    </div>
+                  </div>
+                )}
+
+                {locationState.error && (
+                  <div className="mb-2 p-2 bg-yellow-50 border border-yellow-200 rounded text-sm">
+                    <div className="text-yellow-800">
+                      ⚠️ {locationState.error}
+                    </div>
+                    <div className="text-xs text-yellow-700 mt-1">
+                      {language === 'fr' 
+                        ? 'Vous pouvez sélectionner manuellement votre quartier ci-dessous.' 
+                        : 'You can manually select your area below.'
+                      }
+                    </div>
+                  </div>
+                )}
+
                 <div className="grid grid-cols-2 md:grid-cols-3 gap-2 mt-2">
                   {staticData.neighborhoods.map((neighborhood) => (
                     <div key={neighborhood} className="flex items-center space-x-2">
