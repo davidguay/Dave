@@ -1158,6 +1158,82 @@ const JobSeekerProfileForm = ({ onProfileCreated, staticData }) => {
     detectedNeighborhood: null
   });
 
+  // Geolocation detection function
+  const detectLocation = async () => {
+    if (!navigator.geolocation) {
+      setLocationState({
+        detecting: false,
+        detected: false,
+        error: language === 'fr' ? 'Géolocalisation non supportée' : 'Geolocation not supported',
+        detectedNeighborhood: null
+      });
+      return;
+    }
+
+    setLocationState(prev => ({ ...prev, detecting: true, error: null }));
+
+    const options = {
+      enableHighAccuracy: true,
+      timeout: 10000,
+      maximumAge: 300000 // 5 minutes
+    };
+
+    try {
+      const position = await new Promise((resolve, reject) => {
+        navigator.geolocation.getCurrentPosition(resolve, reject, options);
+      });
+
+      const { latitude, longitude } = position.coords;
+      const detectedNeighborhood = detectNeighborhoodFromCoords(latitude, longitude);
+      
+      setLocationState({
+        detecting: false,
+        detected: true,
+        error: null,
+        detectedNeighborhood
+      });
+
+      // Auto-select the detected neighborhood if it's not 'Autre'
+      if (detectedNeighborhood !== 'Autre') {
+        setFormData(prev => ({
+          ...prev,
+          neighborhoods: [...prev.neighborhoods, detectedNeighborhood].filter((item, index, arr) => arr.indexOf(item) === index)
+        }));
+      }
+
+    } catch (error) {
+      let errorMessage;
+      switch (error.code) {
+        case error.PERMISSION_DENIED:
+          errorMessage = language === 'fr' 
+            ? 'Permission de géolocalisation refusée' 
+            : 'Geolocation permission denied';
+          break;
+        case error.POSITION_UNAVAILABLE:
+          errorMessage = language === 'fr' 
+            ? 'Position non disponible' 
+            : 'Position unavailable';
+          break;
+        case error.TIMEOUT:
+          errorMessage = language === 'fr' 
+            ? 'Délai d\'attente dépassé' 
+            : 'Location timeout';
+          break;
+        default:
+          errorMessage = language === 'fr' 
+            ? 'Erreur de géolocalisation' 
+            : 'Geolocation error';
+      }
+
+      setLocationState({
+        detecting: false,
+        detected: false,
+        error: errorMessage,
+        detectedNeighborhood: null
+      });
+    }
+  };
+
   const availabilityDays = [
     { value: 'monday', label: t('monday') },
     { value: 'tuesday', label: t('tuesday') },
