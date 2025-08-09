@@ -15,6 +15,246 @@ import './App.css';
 const BACKEND_URL = process.env.REACT_APP_BACKEND_URL;
 const API = `${BACKEND_URL}/api`;
 
+// Language Context
+const LanguageContext = React.createContext();
+
+// Translation dictionaries
+const translations = {
+  fr: {
+    // Common
+    email: 'Email',
+    password: 'Mot de passe',
+    loading: 'Chargement...',
+    back: '← Retour',
+    login: 'Se connecter',
+    register: 'Créer mon compte',
+    alreadyHaveAccount: 'J\'ai déjà un compte ?',
+    createNewAccount: 'Créer un nouveau compte',
+    loginHere: 'Se connecter ici',
+    
+    // Landing Page
+    welcomeTitle: 'Bienvenue sur Job Cité',
+    platformSubtitle: 'La plateforme d\'emploi #1 à Montréal',
+    montreal: 'Montréal',
+    jobSeekerTitle: 'Je cherche un emploi',
+    jobSeekerDesc: 'Trouvez des opportunités d\'emploi d\'entrée à Montréal',
+    employerTitle: 'Je recrute',
+    employerDesc: 'Trouvez des candidats motivés pour des postes d\'entrée',
+    speciallyForYou: '✨ Spécialement pour vous :',
+    forYourCompany: '🎯 Pour votre entreprise :',
+    startSearch: 'Commencer ma recherche',
+    publishJobs: 'Publier mes offres',
+    alreadyAccount: 'Déjà un compte ?',
+    
+    // Job Seeker Benefits
+    entryJobs: 'Postes d\'entrée sans expérience requise',
+    softSkills: 'Mettez en avant vos soft skills',
+    nearbyJobs: 'Emplois près de chez vous',
+    quickApplication: 'Candidature rapide en un clic',
+    
+    // Employer Benefits
+    motivatedCandidates: 'Jeunes candidats motivés et fiables',
+    simplePosting: 'Publication d\'offres simple et rapide',
+    skillsEvaluation: 'Évaluation basée sur les soft skills',
+    directContact: 'Contact direct avec les candidats',
+    
+    // Stats
+    companies: '+50 entreprises partenaires',
+    jobs: '+200 emplois postés',
+    youth: '+500 jeunes inscrits',
+    
+    // Forms
+    jobSeekerAccount: 'Compte Chercheur d\'emploi',
+    findFirstJob: 'Trouvez votre premier emploi à Montréal',
+    employerAccount: 'Compte Employeur',
+    recruitMotivated: 'Recrutez des candidats motivés',
+    connection: 'Connexion',
+    connectToAccount: 'Connectez-vous à votre compte Job Cité',
+    
+    // Profile Form
+    createProfile: 'Créez votre profil',
+    profileDescription: 'Dites-nous en plus sur vous pour que les employeurs puissent vous découvrir',
+    firstName: 'Prénom',
+    lastName: 'Nom',
+    phone: 'Téléphone',
+    neighborhoods: 'Quartiers où vous souhaitez travailler',
+    yourSoftSkills: 'Vos soft skills',
+    motivation: 'Pourquoi voulez-vous travailler? (Optionnel)',
+    motivationPlaceholder: 'Parlez de votre motivation, vos objectifs...',
+    availability: 'Jours de disponibilité',
+    preferredHours: 'Horaires préférés',
+    createMyProfile: 'Créer mon profil',
+    
+    // Availability
+    monday: 'Lundi',
+    tuesday: 'Mardi',
+    wednesday: 'Mercredi',
+    thursday: 'Jeudi',
+    friday: 'Vendredi',
+    saturday: 'Samedi',
+    sunday: 'Dimanche',
+    morning: 'Matin (8h-12h)',
+    afternoon: 'Après-midi (12h-17h)',
+    evening: 'Soir (17h-22h)',
+    flexible: 'Flexible',
+    
+    // Dashboard
+    hello: 'Bonjour',
+    discoverOpportunities: 'Découvrez les opportunités d\'emploi près de chez vous',
+    filterJobs: 'Filtrer les emplois',
+    neighborhood: 'Quartier',
+    allNeighborhoods: 'Tous les quartiers',
+    jobType: 'Type d\'emploi',
+    allTypes: 'Tous les types',
+    apply: 'Postuler',
+    published: 'Publié',
+    
+    // Employer Dashboard
+    employerDashboard: 'Tableau de bord',
+    manageOffers: 'Gérez vos offres d\'emploi et candidatures',
+    
+    // Company Profile
+    companyProfile: 'Profil entreprise',
+    createCompanyProfile: 'Créez le profil de votre entreprise pour publier des offres d\'emploi',
+    companyName: 'Nom de l\'entreprise',
+    contactPerson: 'Personne de contact',
+    address: 'Adresse',
+    companyDescription: 'Description de l\'entreprise',
+    companyDescPlaceholder: 'Décrivez votre entreprise, vos valeurs, votre environnement de travail...',
+    createCompanyProfile2: 'Créer le profil entreprise'
+  },
+  en: {
+    // Common
+    email: 'Email',
+    password: 'Password',
+    loading: 'Loading...',
+    back: '← Back',
+    login: 'Sign In',
+    register: 'Create Account',
+    alreadyHaveAccount: 'Already have an account?',
+    createNewAccount: 'Create New Account',
+    loginHere: 'Sign in here',
+    
+    // Landing Page
+    welcomeTitle: 'Welcome to Job Cité',
+    platformSubtitle: 'Montreal\'s #1 Job Platform',
+    montreal: 'Montreal',
+    jobSeekerTitle: 'I\'m looking for a job',
+    jobSeekerDesc: 'Find entry-level job opportunities in Montreal',
+    employerTitle: 'I\'m hiring',
+    employerDesc: 'Find motivated candidates for entry-level positions',
+    speciallyForYou: '✨ Especially for you:',
+    forYourCompany: '🎯 For your business:',
+    startSearch: 'Start my search',
+    publishJobs: 'Post my jobs',
+    alreadyAccount: 'Already have an account?',
+    
+    // Job Seeker Benefits
+    entryJobs: 'Entry-level positions, no experience required',
+    softSkills: 'Highlight your soft skills',
+    nearbyJobs: 'Jobs near you',
+    quickApplication: 'Quick one-click application',
+    
+    // Employer Benefits
+    motivatedCandidates: 'Young, motivated and reliable candidates',
+    simplePosting: 'Simple and fast job posting',
+    skillsEvaluation: 'Soft skills-based evaluation',
+    directContact: 'Direct contact with candidates',
+    
+    // Stats
+    companies: '+50 partner companies',
+    jobs: '+200 jobs posted',
+    youth: '+500 registered youth',
+    
+    // Forms
+    jobSeekerAccount: 'Job Seeker Account',
+    findFirstJob: 'Find your first job in Montreal',
+    employerAccount: 'Employer Account',
+    recruitMotivated: 'Recruit motivated candidates',
+    connection: 'Sign In',
+    connectToAccount: 'Sign in to your Job Cité account',
+    
+    // Profile Form
+    createProfile: 'Create your profile',
+    profileDescription: 'Tell us more about yourself so employers can discover you',
+    firstName: 'First Name',
+    lastName: 'Last Name',
+    phone: 'Phone',
+    neighborhoods: 'Areas where you want to work',
+    yourSoftSkills: 'Your soft skills',
+    motivation: 'Why do you want to work? (Optional)',
+    motivationPlaceholder: 'Tell us about your motivation, your goals...',
+    availability: 'Days of availability',
+    preferredHours: 'Preferred hours',
+    createMyProfile: 'Create my profile',
+    
+    // Availability
+    monday: 'Monday',
+    tuesday: 'Tuesday',
+    wednesday: 'Wednesday',
+    thursday: 'Thursday',
+    friday: 'Friday',
+    saturday: 'Saturday',
+    sunday: 'Sunday',
+    morning: 'Morning (8AM-12PM)',
+    afternoon: 'Afternoon (12PM-5PM)',
+    evening: 'Evening (5PM-10PM)',
+    flexible: 'Flexible',
+    
+    // Dashboard
+    hello: 'Hello',
+    discoverOpportunities: 'Discover job opportunities near you',
+    filterJobs: 'Filter jobs',
+    neighborhood: 'Area',
+    allNeighborhoods: 'All areas',
+    jobType: 'Job type',
+    allTypes: 'All types',
+    apply: 'Apply',
+    published: 'Published',
+    
+    // Employer Dashboard
+    employerDashboard: 'Dashboard',
+    manageOffers: 'Manage your job postings and applications',
+    
+    // Company Profile
+    companyProfile: 'Company Profile',
+    createCompanyProfile: 'Create your company profile to post job offers',
+    companyName: 'Company Name',
+    contactPerson: 'Contact Person',
+    address: 'Address',
+    companyDescription: 'Company Description',
+    companyDescPlaceholder: 'Describe your company, your values, work environment...',
+    createCompanyProfile2: 'Create company profile'
+  }
+};
+
+const useLanguage = () => {
+  const context = React.useContext(LanguageContext);
+  if (!context) {
+    throw new Error('useLanguage must be used within a LanguageProvider');
+  }
+  return context;
+};
+
+const LanguageProvider = ({ children }) => {
+  const [language, setLanguage] = useState(localStorage.getItem('language') || 'fr');
+
+  const changeLanguage = (lang) => {
+    setLanguage(lang);
+    localStorage.setItem('language', lang);
+  };
+
+  const t = (key) => {
+    return translations[language][key] || key;
+  };
+
+  return (
+    <LanguageContext.Provider value={{ language, changeLanguage, t }}>
+      {children}
+    </LanguageContext.Provider>
+  );
+};
+
 // Auth Context
 const AuthContext = React.createContext();
 
