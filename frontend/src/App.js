@@ -48,7 +48,7 @@ const translations = {
     
     // Job Seeker Benefits
     entryJobs: 'Postes d\'entrée sans expérience requise',
-    softSkills: 'Mettez en avant vos soft skills',
+    softSkills: 'Mettez en avant vos qualités personnelles',
     nearbyJobs: 'Emplois près de chez vous',
     quickApplication: 'Candidature rapide en un clic',
     
