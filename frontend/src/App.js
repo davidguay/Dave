@@ -229,7 +229,12 @@ const translations = {
     address: 'Address',
     companyDescription: 'Company Description',
     companyDescPlaceholder: 'Describe your company, your values, work environment...',
-    createCompanyProfile2: 'Create company profile'
+    createCompanyProfile2: 'Create company profile',
+    
+    // Other Neighborhood
+    otherNeighborhood: 'Other area',
+    specifyOtherNeighborhood: 'Specify your area',
+    otherNeighborhoodPlaceholder: 'Ex: Rosemont-La Petite-Patrie, Côte-Saint-Luc...'
   }
 };
 
