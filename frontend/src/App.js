@@ -142,6 +142,7 @@ const translations = {
     address: 'Adresse',
     companyDescription: 'Description de l\'entreprise',
     companyDescPlaceholder: 'Décrivez votre entreprise, vos valeurs, votre environnement de travail...',
+    companyDescriptionHelper: 'Décrivez bien votre entreprise pour vous distinguer des autres. Les postulants verront votre description lors de leur candidature.',
     createCompanyProfile2: 'Créer le profil entreprise',
     
     // Other Neighborhood
