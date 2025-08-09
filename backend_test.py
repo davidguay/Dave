@@ -389,6 +389,7 @@ class JobCiteAPITester:
         return all_passed
 
 def main():
+    from datetime import datetime
     print("🚀 Starting Job Cité API Tests")
     print("=" * 50)
     
