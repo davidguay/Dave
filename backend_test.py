@@ -625,6 +625,25 @@ def main():
         except Exception as e:
             print(f"💥 {test_name} crashed: {str(e)}")
     
+    # Share job ID between testers for application workflow
+    if hasattr(employer_tester, 'test_job_id'):
+        tester.test_job_id = employer_tester.test_job_id
+    
+    # Run application workflow tests
+    print(f"\n🔄 Running Application Workflow tests...")
+    for test_name, test_func in application_workflow_tests:
+        print(f"\n🔄 Running {test_name} tests...")
+        try:
+            success = test_func()
+            if not success:
+                print(f"⚠️  {test_name} had failures")
+        except Exception as e:
+            print(f"💥 {test_name} crashed: {str(e)}")
+    
+    # Share application ID for employer status workflow tests
+    if hasattr(tester, 'test_application_id'):
+        employer_tester.test_application_id = tester.test_application_id
+    
     # Combine test results
     total_tests = tester.tests_run + employer_tester.tests_run
     total_passed = tester.tests_passed + employer_tester.tests_passed
