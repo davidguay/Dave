@@ -375,7 +375,12 @@ async def get_jobs(neighborhood: Optional[str] = None, job_type: Optional[str] =
     jobs = await db.jobs.find(query).sort("created_at", -1).to_list(100)
     
     # Enrich with employer info
+    enriched_jobs = []
     for job in jobs:
+        # Remove MongoDB ObjectId
+        if '_id' in job:
+            del job['_id']
+            
         employer = await db.employer_profiles.find_one({"id": job["employer_id"]})
         if employer:
             job["company_name"] = employer["company_name"]
@@ -389,8 +394,10 @@ async def get_jobs(neighborhood: Optional[str] = None, job_type: Optional[str] =
             job["languages_required"] = employer.get("languages_required", [])
             job["dress_code"] = employer.get("dress_code")
             job["training_provided"] = employer.get("training_provided")
+        
+        enriched_jobs.append(job)
     
-    return jobs
+    return enriched_jobs
 
 @api_router.get("/jobs/{job_id}")
 async def get_job(job_id: str):
