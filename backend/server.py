@@ -483,6 +483,43 @@ async def get_soft_skills():
         {"value": "quick_learner", "label_fr": "Apprentissage rapide", "label_en": "Quick Learner"}
     ]
 
+@api_router.get("/data/company-sizes")
+async def get_company_sizes():
+    return [
+        {"value": "startup", "label_fr": "Start-up (1-10 employés)", "label_en": "Startup (1-10 employees)"},
+        {"value": "small", "label_fr": "Petite entreprise (11-50 employés)", "label_en": "Small business (11-50 employees)"},
+        {"value": "medium", "label_fr": "Moyenne entreprise (51-200 employés)", "label_en": "Medium business (51-200 employees)"},
+        {"value": "large", "label_fr": "Grande entreprise (200+ employés)", "label_en": "Large business (200+ employees)"},
+        {"value": "franchise", "label_fr": "Franchise", "label_en": "Franchise"}
+    ]
+
+@api_router.get("/data/industry-sectors")
+async def get_industry_sectors():
+    return [
+        {"value": "retail", "label_fr": "Commerce de détail", "label_en": "Retail"},
+        {"value": "food_service", "label_fr": "Restauration", "label_en": "Food Service"},
+        {"value": "hospitality", "label_fr": "Hôtellerie", "label_en": "Hospitality"},
+        {"value": "customer_service", "label_fr": "Service à la clientèle", "label_en": "Customer Service"},
+        {"value": "logistics", "label_fr": "Logistique", "label_en": "Logistics"},
+        {"value": "health_care", "label_fr": "Soins de santé", "label_en": "Health Care"},
+        {"value": "education", "label_fr": "Éducation", "label_en": "Education"},
+        {"value": "technology", "label_fr": "Technologie", "label_en": "Technology"},
+        {"value": "manufacturing", "label_fr": "Fabrication", "label_en": "Manufacturing"},
+        {"value": "other", "label_fr": "Autre", "label_en": "Other"}
+    ]
+
+@api_router.get("/data/languages")
+async def get_languages():
+    return [
+        {"value": "french", "label_fr": "Français", "label_en": "French"},
+        {"value": "english", "label_fr": "Anglais", "label_en": "English"},
+        {"value": "bilingual", "label_fr": "Bilingue (FR/EN)", "label_en": "Bilingual (FR/EN)"},
+        {"value": "spanish", "label_fr": "Espagnol", "label_en": "Spanish"},
+        {"value": "italian", "label_fr": "Italien", "label_en": "Italian"},
+        {"value": "arabic", "label_fr": "Arabe", "label_en": "Arabic"},
+        {"value": "other", "label_fr": "Autre", "label_en": "Other"}
+    ]
+
 # Health check
 @api_router.get("/health")
 async def health_check():
