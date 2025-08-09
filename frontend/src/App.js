@@ -241,7 +241,14 @@ const translations = {
     // Other Neighborhood
     otherNeighborhood: 'Other area',
     specifyOtherNeighborhood: 'Specify your area',
-    otherNeighborhoodPlaceholder: 'Ex: Rosemont-La Petite-Patrie, Côte-Saint-Luc...'
+    otherNeighborhoodPlaceholder: 'Ex: Rosemont-La Petite-Patrie, Côte-Saint-Luc...',
+    
+    // Geolocation
+    detectLocation: 'Detect my location',
+    detecting: 'Detecting...',
+    locationDetected: 'Detected area',
+    locationError: 'Geolocation error',
+    manualSelection: 'You can manually select your area below.'
   }
 };
 
