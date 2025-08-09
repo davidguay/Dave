@@ -4,7 +4,7 @@ import json
 from datetime import datetime
 
 class JobCiteAPITester:
-    def __init__(self, base_url="https://5470676a-8064-4df0-acdf-78cd60d56e2a.preview.emergentagent.com/api"):
+    def __init__(self, base_url="https://6355a694-47a1-48a1-93e2-736af4b00bff.preview.emergentagent.com/api"):
         self.base_url = base_url
         self.token = None
         self.user_id = None
