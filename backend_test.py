@@ -575,11 +575,10 @@ def main():
         ("User Registration", tester.test_user_registration),
         ("Role Selection (Job Seeker)", tester.test_role_selection),
         ("Enhanced Data Endpoints", tester.test_data_endpoints),
-        ("Job Seeker Profile Creation", tester.test_job_seeker_profile_creation),
+        ("Enhanced Job Seeker Profile Creation", tester.test_job_seeker_profile_creation),
         ("Get Job Seeker Profile", tester.test_get_job_seeker_profile),
         ("Get Jobs", tester.test_get_jobs),
-        ("Get Jobs with Filters", tester.test_get_jobs_with_filters),
-        ("Invalid Endpoints", tester.test_invalid_endpoints)
+        ("Get Jobs with Filters", tester.test_get_jobs_with_filters)
     ]
     
     # Create a separate employer user for employer tests
@@ -594,7 +593,16 @@ def main():
         ("Get Enhanced Employer Profile", employer_tester.test_get_employer_profile),
         ("Job Creation with Enhanced Profile", employer_tester.test_job_creation_with_enhanced_profile),
         ("Enhanced Job Listings", employer_tester.test_enhanced_job_listings),
-        ("Enhanced Individual Job Details", employer_tester.test_enhanced_individual_job_details)
+        ("Enhanced Individual Job Details", employer_tester.test_enhanced_individual_job_details),
+        ("Employer Application Management", employer_tester.test_employer_application_management_endpoints)
+    ]
+    
+    # Application workflow tests (requires both job seeker and employer)
+    application_workflow_tests = [
+        ("Enhanced Job Application Process", tester.test_enhanced_job_application_process),
+        ("Job Seeker My Applications", tester.test_job_seeker_my_applications),
+        ("Application Status Workflow", employer_tester.test_application_status_workflow),
+        ("Invalid Endpoints", tester.test_invalid_endpoints)
     ]
     
     # Run job seeker tests
