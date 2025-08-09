@@ -104,13 +104,146 @@ const Header = () => {
   );
 };
 
-const LoginForm = () => {
-  const [isLogin, setIsLogin] = useState(true);
+const RoleSelectionLanding = ({ onRoleSelect }) => {
+  return (
+    <div className="min-h-screen bg-gradient-to-br from-blue-50 to-indigo-100 flex items-center justify-center p-4">
+      <div className="max-w-6xl w-full">
+        {/* Header */}
+        <div className="text-center mb-12">
+          <div className="flex justify-center mb-6">
+            <Briefcase className="h-16 w-16 text-blue-600" />
+          </div>
+          <h1 className="text-4xl font-bold text-gray-900 mb-4">Bienvenue sur Job Cité</h1>
+          <p className="text-xl text-gray-600 mb-2">La plateforme d'emploi #1 à Montréal</p>
+          <Badge variant="secondary" className="text-lg px-4 py-2">🍁 Montréal</Badge>
+        </div>
+
+        {/* Role Selection Cards */}
+        <div className="grid md:grid-cols-2 gap-8 max-w-5xl mx-auto">
+          {/* Job Seeker Card */}
+          <Card 
+            className="cursor-pointer hover:shadow-xl transition-all duration-300 border-2 hover:border-blue-400 hover:scale-105"
+            onClick={() => onRoleSelect('job_seeker')}
+          >
+            <CardHeader className="text-center pb-6">
+              <div className="bg-blue-100 w-20 h-20 rounded-full flex items-center justify-center mx-auto mb-4">
+                <User className="h-10 w-10 text-blue-600" />
+              </div>
+              <CardTitle className="text-2xl text-blue-900">Je cherche un emploi</CardTitle>
+              <CardDescription className="text-lg text-gray-600">
+                Trouvez des opportunités d'emploi d'entrée à Montréal
+              </CardDescription>
+            </CardHeader>
+            <CardContent className="pt-0">
+              <div className="bg-blue-50 p-4 rounded-lg mb-4">
+                <p className="text-sm text-blue-800 font-medium mb-2">✨ Spécialement pour vous :</p>
+                <ul className="space-y-2 text-sm text-gray-700">
+                  <li className="flex items-center">
+                    <ChevronRight className="h-4 w-4 mr-2 text-green-500" />
+                    Postes d'entrée sans expérience requise
+                  </li>
+                  <li className="flex items-center">
+                    <ChevronRight className="h-4 w-4 mr-2 text-green-500" />
+                    Mettez en avant vos soft skills
+                  </li>
+                  <li className="flex items-center">
+                    <ChevronRight className="h-4 w-4 mr-2 text-green-500" />
+                    Emplois près de chez vous
+                  </li>
+                  <li className="flex items-center">
+                    <ChevronRight className="h-4 w-4 mr-2 text-green-500" />
+                    Candidature rapide en un clic
+                  </li>
+                </ul>
+              </div>
+              <Button className="w-full bg-blue-600 hover:bg-blue-700 text-lg py-6">
+                <Heart className="h-5 w-5 mr-2" />
+                Commencer ma recherche
+              </Button>
+            </CardContent>
+          </Card>
+
+          {/* Employer Card */}
+          <Card 
+            className="cursor-pointer hover:shadow-xl transition-all duration-300 border-2 hover:border-green-400 hover:scale-105"
+            onClick={() => onRoleSelect('employer')}
+          >
+            <CardHeader className="text-center pb-6">
+              <div className="bg-green-100 w-20 h-20 rounded-full flex items-center justify-center mx-auto mb-4">
+                <Building className="h-10 w-10 text-green-600" />
+              </div>
+              <CardTitle className="text-2xl text-green-900">Je recrute</CardTitle>
+              <CardDescription className="text-lg text-gray-600">
+                Trouvez des candidats motivés pour des postes d'entrée
+              </CardDescription>
+            </CardHeader>
+            <CardContent className="pt-0">
+              <div className="bg-green-50 p-4 rounded-lg mb-4">
+                <p className="text-sm text-green-800 font-medium mb-2">🎯 Pour votre entreprise :</p>
+                <ul className="space-y-2 text-sm text-gray-700">
+                  <li className="flex items-center">
+                    <ChevronRight className="h-4 w-4 mr-2 text-blue-500" />
+                    Jeunes candidats motivés et fiables
+                  </li>
+                  <li className="flex items-center">
+                    <ChevronRight className="h-4 w-4 mr-2 text-blue-500" />
+                    Publication d'offres simple et rapide
+                  </li>
+                  <li className="flex items-center">
+                    <ChevronRight className="h-4 w-4 mr-2 text-blue-500" />
+                    Évaluation basée sur les soft skills
+                  </li>
+                  <li className="flex items-center">
+                    <ChevronRight className="h-4 w-4 mr-2 text-blue-500" />
+                    Contact direct avec les candidats
+                  </li>
+                </ul>
+              </div>
+              <Button className="w-full bg-green-600 hover:bg-green-700 text-lg py-6">
+                <Briefcase className="h-5 w-5 mr-2" />
+                Publier mes offres
+              </Button>
+            </CardContent>
+          </Card>
+        </div>
+
+        {/* Bottom Info */}
+        <div className="text-center mt-12">
+          <p className="text-gray-600 mb-4">
+            Déjà un compte ? 
+            <button className="text-blue-600 hover:underline ml-2 font-medium">
+              Se connecter ici
+            </button>
+          </p>
+          <div className="flex justify-center space-x-6 text-sm text-gray-500">
+            <span>🏢 +50 entreprises partenaires</span>
+            <span>👥 +200 emplois postés</span>
+            <span>✨ +500 jeunes inscrits</span>
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+};
+
+const AuthForm = ({ role, onBack, onAuthSuccess }) => {
+  const [isLogin, setIsLogin] = useState(false);
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
-  const { login } = useAuth();
+
+  const roleInfo = role === 'job_seeker' ? {
+    title: 'Compte Chercheur d\'emploi',
+    description: 'Trouvez votre premier emploi à Montréal',
+    color: 'blue',
+    icon: User
+  } : {
+    title: 'Compte Employeur', 
+    description: 'Recrutez des candidats motivés',
+    color: 'green',
+    icon: Building
+  };
 
   const handleSubmit = async (e) => {
     e.preventDefault();
@@ -121,7 +254,15 @@ const LoginForm = () => {
       const endpoint = isLogin ? '/auth/login' : '/auth/register';
       const response = await apiClient.post(endpoint, { email, password });
       
-      login(response.data.access_token, response.data.user);
+      // If registering, automatically set the role
+      if (!isLogin) {
+        const token = response.data.access_token;
+        await apiClient.post('/auth/select-role', { role }, {
+          headers: { Authorization: `Bearer ${token}` }
+        });
+      }
+      
+      onAuthSuccess(response.data.access_token, { ...response.data.user, role });
     } catch (err) {
       setError(err.response?.data?.detail || 'Une erreur est survenue');
     } finally {
@@ -129,16 +270,27 @@ const LoginForm = () => {
     }
   };
 
+  const IconComponent = roleInfo.icon;
+
   return (
     <div className="min-h-screen bg-gradient-to-br from-blue-50 to-indigo-100 flex items-center justify-center p-4">
       <Card className="w-full max-w-md">
         <CardHeader className="text-center">
-          <div className="flex justify-center mb-4">
-            <Briefcase className="h-12 w-12 text-blue-600" />
+          <Button 
+            variant="ghost" 
+            size="sm" 
+            onClick={onBack}
+            className="absolute top-4 left-4"
+          >
+            ← Retour
+          </Button>
+          
+          <div className={`flex justify-center mb-4 bg-${roleInfo.color}-100 w-16 h-16 rounded-full items-center mx-auto`}>
+            <IconComponent className={`h-8 w-8 text-${roleInfo.color}-600`} />
           </div>
-          <CardTitle className="text-2xl">Job Cité</CardTitle>
+          <CardTitle className="text-2xl">{roleInfo.title}</CardTitle>
           <CardDescription>
-            {isLogin ? 'Connectez-vous à votre compte' : 'Créez votre compte'}
+            {isLogin ? 'Connectez-vous à votre compte' : roleInfo.description}
           </CardDescription>
         </CardHeader>
         <CardContent>
@@ -172,7 +324,7 @@ const LoginForm = () => {
             )}
 
             <Button type="submit" className="w-full" disabled={loading}>
-              {loading ? 'Chargement...' : (isLogin ? 'Se connecter' : 'Créer un compte')}
+              {loading ? 'Chargement...' : (isLogin ? 'Se connecter' : 'Créer mon compte')}
             </Button>
           </form>
 
@@ -181,7 +333,7 @@ const LoginForm = () => {
               className="text-sm text-blue-600 hover:underline"
               onClick={() => setIsLogin(!isLogin)}
             >
-              {isLogin ? 'Créer un nouveau compte' : 'J\'ai déjà un compte'}
+              {isLogin ? 'Créer un nouveau compte' : 'J\'ai déjà un compte ?'}
             </button>
           </div>
         </CardContent>
