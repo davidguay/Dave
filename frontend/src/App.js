@@ -997,10 +997,36 @@ const EmployerProfileForm = ({ onProfileCreated }) => {
 
 // Main App Component
 const App = () => {
-  const { isAuthenticated, user } = useAuth();
+  const { isAuthenticated, user, login } = useAuth();
+  const [selectedRole, setSelectedRole] = useState(null);
+  const [showAuth, setShowAuth] = useState(false);
+
+  const handleRoleSelect = (role) => {
+    setSelectedRole(role);
+    setShowAuth(true);
+  };
+
+  const handleAuthSuccess = (token, userData) => {
+    login(token, userData);
+  };
+
+  const handleBack = () => {
+    setShowAuth(false);
+    setSelectedRole(null);
+  };
 
   if (!isAuthenticated()) {
-    return <LoginForm />;
+    if (showAuth && selectedRole) {
+      return (
+        <AuthForm 
+          role={selectedRole}
+          onBack={handleBack}
+          onAuthSuccess={handleAuthSuccess}
+        />
+      );
+    }
+    
+    return <RoleSelectionLanding onRoleSelect={handleRoleSelect} />;
   }
 
   if (!user.role) {
