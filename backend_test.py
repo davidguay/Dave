@@ -177,6 +177,170 @@ class JobCiteAPITester:
         
         return success
 
+    def test_employer_role_selection(self):
+        """Test role selection for employer"""
+        success, response = self.run_test(
+            "Role Selection (Employer)",
+            "POST",
+            "/auth/select-role",
+            200,
+            data={"role": "employer"}
+        )
+        return success
+
+    def test_enhanced_employer_profile_creation(self):
+        """Test enhanced employer profile creation with all new fields"""
+        profile_data = {
+            "company_name": "Café Montréal Plus",
+            "contact_person": "Marie Tremblay",
+            "address": "1234 Rue Saint-Denis, Montréal, QC H2X 3K2",
+            "phone": "(514) 987-6543",
+            "description": "Café Montréal Plus est un café-bistro familial situé au cœur du Plateau Mont-Royal. Nous servons des cafés de spécialité, des pâtisseries fraîches et des repas légers dans une atmosphère chaleureuse et accueillante. Notre équipe dynamique valorise le service à la clientèle exceptionnel et l'esprit d'équipe.",
+            "company_culture": "Nous valorisons la créativité, le respect mutuel et l'excellence dans le service. Notre équipe travaille dans un environnement collaboratif où chaque membre est encouragé à contribuer ses idées et à grandir professionnellement.",
+            "work_environment": "Environnement de travail dynamique et énergique avec une équipe jeune et passionnée. Espace moderne avec équipement de pointe, musique d'ambiance et atmosphère décontractée mais professionnelle.",
+            "benefits_offered": "Salaire compétitif, pourboires partagés, repas gratuits pendant les quarts de travail, formation continue, horaires flexibles, opportunités d'avancement, rabais employé sur tous les produits.",
+            "company_size": "small",
+            "industry_sector": "food_service",
+            "languages_required": ["bilingual", "french"],
+            "dress_code": "Uniforme fourni (tablier et t-shirt), chaussures fermées obligatoires, apparence soignée et professionnelle.",
+            "training_provided": "Formation complète de 2 semaines incluant: techniques de barista, service à la clientèle, manipulation sécuritaire des aliments, utilisation des équipements, procédures d'ouverture/fermeture."
+        }
+        
+        success, response = self.run_test(
+            "Create Enhanced Employer Profile",
+            "POST",
+            "/profiles/employer",
+            200,
+            data=profile_data
+        )
+        
+        if success:
+            print(f"   Company: {response.get('company_name')}")
+            print(f"   Industry: {response.get('industry_sector')}")
+            print(f"   Size: {response.get('company_size')}")
+            print(f"   Languages: {response.get('languages_required')}")
+        
+        return success
+
+    def test_get_employer_profile(self):
+        """Test getting employer profile with all enhanced fields"""
+        success, response = self.run_test(
+            "Get Enhanced Employer Profile",
+            "GET",
+            "/profiles/employer",
+            200
+        )
+        
+        if success:
+            print(f"   Company: {response.get('company_name')}")
+            print(f"   Description length: {len(response.get('description', ''))}")
+            print(f"   Culture defined: {'Yes' if response.get('company_culture') else 'No'}")
+            print(f"   Benefits defined: {'Yes' if response.get('benefits_offered') else 'No'}")
+            print(f"   Training provided: {'Yes' if response.get('training_provided') else 'No'}")
+        
+        return success
+
+    def test_job_creation_with_enhanced_profile(self):
+        """Test job creation by employer with enhanced profile"""
+        job_data = {
+            "title": "Barista - Temps Partiel",
+            "description": "Nous recherchons un(e) barista passionné(e) pour rejoindre notre équipe dynamique. Vous préparerez des cafés de spécialité, servirez les clients avec le sourire et maintiendrez un environnement propre et accueillant.",
+            "job_type": "restaurant",
+            "neighborhood": "Le Plateau-Mont-Royal",
+            "salary_range": "16-18$/heure + pourboires",
+            "hours_required": "20-25 heures/semaine",
+            "requirements": "Expérience en service à la clientèle préférée, bilinguisme français/anglais, disponibilité fins de semaine, attitude positive et énergique."
+        }
+        
+        success, response = self.run_test(
+            "Create Job with Enhanced Profile",
+            "POST",
+            "/jobs",
+            200,
+            data=job_data
+        )
+        
+        if success:
+            self.test_job_id = response.get('id')
+            print(f"   Job created: {response.get('title')}")
+            print(f"   Job ID: {self.test_job_id}")
+        
+        return success
+
+    def test_enhanced_job_listings(self):
+        """Test job listings with enhanced company information"""
+        success, response = self.run_test(
+            "Get Enhanced Job Listings",
+            "GET",
+            "/jobs",
+            200
+        )
+        
+        if success and len(response) > 0:
+            job = response[0]  # Check first job
+            enhanced_fields = [
+                'company_name', 'company_address', 'company_description',
+                'company_culture', 'work_environment', 'benefits_offered',
+                'company_size', 'industry_sector', 'languages_required',
+                'dress_code', 'training_provided'
+            ]
+            
+            print(f"   Found {len(response)} jobs")
+            print(f"   First job: {job.get('title')}")
+            print(f"   Company: {job.get('company_name')}")
+            
+            fields_present = sum(1 for field in enhanced_fields if job.get(field))
+            print(f"   Enhanced fields present: {fields_present}/{len(enhanced_fields)}")
+            
+            # Verify key enhanced fields are present
+            if job.get('company_culture') and job.get('benefits_offered') and job.get('training_provided'):
+                print("   ✅ All key enhanced company fields are present")
+                return True
+            else:
+                print("   ❌ Some enhanced company fields are missing")
+                return False
+        
+        return success
+
+    def test_enhanced_individual_job_details(self):
+        """Test individual job details with enhanced company information"""
+        if not hasattr(self, 'test_job_id') or not self.test_job_id:
+            print("   ⚠️ No job ID available, skipping individual job test")
+            return True
+        
+        success, response = self.run_test(
+            "Get Enhanced Individual Job Details",
+            "GET",
+            f"/jobs/{self.test_job_id}",
+            200
+        )
+        
+        if success:
+            enhanced_fields = [
+                'company_name', 'company_address', 'company_description',
+                'company_culture', 'work_environment', 'benefits_offered',
+                'company_size', 'industry_sector', 'languages_required',
+                'dress_code', 'training_provided'
+            ]
+            
+            print(f"   Job: {response.get('title')}")
+            print(f"   Company: {response.get('company_name')}")
+            
+            fields_present = sum(1 for field in enhanced_fields if response.get(field))
+            print(f"   Enhanced fields present: {fields_present}/{len(enhanced_fields)}")
+            
+            # Verify specific enhanced fields
+            if response.get('company_culture'):
+                print(f"   Culture: {response.get('company_culture')[:50]}...")
+            if response.get('benefits_offered'):
+                print(f"   Benefits: {response.get('benefits_offered')[:50]}...")
+            if response.get('training_provided'):
+                print(f"   Training: {response.get('training_provided')[:50]}...")
+            
+            return fields_present >= 8  # At least 8 out of 11 enhanced fields should be present
+        
+        return success
+
     def test_get_jobs(self):
         """Test getting jobs (may be empty)"""
         success, response = self.run_test(
