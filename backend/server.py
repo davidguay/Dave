@@ -244,6 +244,10 @@ class JobApplicationCreate(BaseModel):
     job_id: str
     message: Optional[str] = None
 
+class JobApplicationStatusUpdate(BaseModel):
+    status: str  # pending, reviewed, contacted, accepted, rejected
+    employer_notes: Optional[str] = None
+
 # Utility functions
 def hash_password(password: str) -> str:
     return bcrypt.hashpw(password.encode('utf-8'), bcrypt.gensalt()).decode('utf-8')
