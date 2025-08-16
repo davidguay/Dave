@@ -1120,6 +1120,17 @@ def main():
         ("Application Status Workflow", employer_tester.test_application_status_workflow)
     ]
     
+    # Phase 2: Intelligent Matching Algorithm Tests
+    matching_algorithm_tests = [
+        ("Job Suggestions for Job Seeker", tester.test_job_suggestions_for_seeker),
+        ("Candidate Suggestions for Job", employer_tester.test_candidate_suggestions_for_job),
+        ("Specific Compatibility Score", tester.test_specific_compatibility_score),
+        ("Montreal Geographic Matching", tester.test_montreal_geographic_matching),
+        ("Weighted Scoring Algorithm", tester.test_weighted_scoring_algorithm),
+        ("Filtering Already Applied Candidates", employer_tester.test_filtering_already_applied_candidates),
+        ("Comprehensive Matching Workflow", tester.test_comprehensive_matching_workflow)
+    ]
+    
     # Run job seeker tests
     for test_name, test_func in test_sequence:
         print(f"\n📋 Running {test_name} tests...")
