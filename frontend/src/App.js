@@ -965,9 +965,14 @@ const RoleSelection = () => {
 };
 
 const JobSeekerDashboard = () => {
+  const { t, language } = useLanguage();
+  const { user } = useAuth();
   const [jobs, setJobs] = useState([]);
+  const [recommendedJobs, setRecommendedJobs] = useState([]);
   const [profile, setProfile] = useState(null);
   const [loading, setLoading] = useState(true);
+  const [loadingRecommendations, setLoadingRecommendations] = useState(false);
+  const [showRecommendations, setShowRecommendations] = useState(true);
   const [filters, setFilters] = useState({ neighborhood: '', job_type: '' });
   const [staticData, setStaticData] = useState({
     neighborhoods: [],
@@ -980,6 +985,12 @@ const JobSeekerDashboard = () => {
     loadProfile();
     loadJobs();
   }, []);
+
+  useEffect(() => {
+    if (profile && user) {
+      loadRecommendations();
+    }
+  }, [profile, user]);
 
   useEffect(() => {
     loadJobs();
@@ -1014,6 +1025,20 @@ const JobSeekerDashboard = () => {
     }
   };
 
+  const loadRecommendations = async () => {
+    if (!user?.id) return;
+    
+    setLoadingRecommendations(true);
+    try {
+      const response = await apiClient.get(`/matching/suggestions/jobs/${user.id}?limit=5`);
+      setRecommendedJobs(response.data);
+    } catch (err) {
+      console.error('Error loading recommendations:', err);
+    } finally {
+      setLoadingRecommendations(false);
+    }
+  };
+
   const loadJobs = async () => {
     setLoading(true);
     try {
@@ -1034,13 +1059,30 @@ const JobSeekerDashboard = () => {
     try {
       await apiClient.post('/applications', { 
         job_id: jobId,
-        message: "Je suis très intéressé(e) par cette opportunité!"
+        message: language === 'fr' 
+          ? "Je suis très intéressé(e) par cette opportunité!" 
+          : "I am very interested in this opportunity!"
       });
-      alert('Candidature envoyée avec succès!');
+      alert(language === 'fr' ? 'Candidature envoyée avec succès!' : 'Application sent successfully!');
       loadJobs(); // Refresh to show updated application status
+      loadRecommendations(); // Refresh recommendations
     } catch (err) {
-      alert(err.response?.data?.detail || 'Erreur lors de la candidature');
+      alert(err.response?.data?.detail || (language === 'fr' ? 'Erreur lors de la candidature' : 'Error applying to job'));
     }
+  };
+
+  const getCompatibilityColor = (percentage) => {
+    if (percentage >= 80) return 'text-green-600';
+    if (percentage >= 60) return 'text-blue-600';
+    if (percentage >= 40) return 'text-yellow-600';
+    return 'text-gray-600';
+  };
+
+  const getCompatibilityBadgeColor = (percentage) => {
+    if (percentage >= 80) return 'bg-green-100 text-green-800 border-green-200';
+    if (percentage >= 60) return 'bg-blue-100 text-blue-800 border-blue-200';
+    if (percentage >= 40) return 'bg-yellow-100 text-yellow-800 border-yellow-200';
+    return 'bg-gray-100 text-gray-800 border-gray-200';
   };
 
   if (!profile) {
