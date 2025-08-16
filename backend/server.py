@@ -851,6 +851,201 @@ async def get_application_stats(current_user: User = Depends(get_current_user)):
         "rejected": stats.get("rejected", 0)
     }
 
+# Matching and Suggestions routes
+@api_router.get("/matching/suggestions/jobs/{job_seeker_user_id}")
+async def get_job_suggestions_for_seeker(
+    job_seeker_user_id: str, 
+    limit: int = 10,
+    current_user: User = Depends(get_current_user)
+):
+    """Get job suggestions for a specific job seeker based on compatibility scoring"""
+    if current_user.role != UserRole.JOB_SEEKER or current_user.id != job_seeker_user_id:
+        raise HTTPException(status_code=403, detail="Access denied")
+    
+    # Get job seeker profile
+    job_seeker_profile = await db.job_seeker_profiles.find_one({"user_id": job_seeker_user_id})
+    if not job_seeker_profile:
+        raise HTTPException(status_code=404, detail="Job seeker profile not found")
+    
+    # Get all active jobs
+    jobs = await db.jobs.find({"is_active": True}).to_list(200)
+    
+    job_suggestions = []
+    for job in jobs:
+        # Remove MongoDB ObjectId
+        if '_id' in job:
+            del job['_id']
+            
+        # Get employer profile for language requirements
+        employer = await db.employer_profiles.find_one({"id": job["employer_id"]})
+        
+        # Calculate compatibility score
+        compatibility_score, score_breakdown = calculate_overall_compatibility_score(
+            job_seeker_profile, job, employer
+        )
+        
+        # Enrich job with employer info and compatibility
+        if employer:
+            job["company_name"] = employer["company_name"]
+            job["company_address"] = employer["address"]
+            job["company_description"] = employer.get("description")
+            job["company_culture"] = employer.get("company_culture")
+            job["benefits_offered"] = employer.get("benefits_offered")
+            job["company_size"] = employer.get("company_size")
+            job["industry_sector"] = employer.get("industry_sector")
+        
+        job["compatibility_score"] = round(compatibility_score, 3)
+        job["score_breakdown"] = score_breakdown
+        job["match_percentage"] = round(compatibility_score * 100)
+        
+        job_suggestions.append(job)
+    
+    # Sort by compatibility score (highest first) and limit results
+    job_suggestions.sort(key=lambda x: x["compatibility_score"], reverse=True)
+    return job_suggestions[:limit]
+
+@api_router.get("/matching/suggestions/candidates/{job_id}")
+async def get_candidate_suggestions_for_job(
+    job_id: str, 
+    limit: int = 20,
+    current_user: User = Depends(get_current_user)
+):
+    """Get candidate suggestions for a specific job based on compatibility scoring"""
+    if current_user.role != UserRole.EMPLOYER:
+        raise HTTPException(status_code=403, detail="Access denied")
+    
+    # Get employer profile to verify ownership
+    employer = await db.employer_profiles.find_one({"user_id": current_user.id})
+    if not employer:
+        raise HTTPException(status_code=400, detail="Employer profile required")
+    
+    # Get job and verify ownership
+    job = await db.jobs.find_one({"id": job_id})
+    if not job:
+        raise HTTPException(status_code=404, detail="Job not found")
+    
+    if job["employer_id"] != employer["id"]:
+        raise HTTPException(status_code=403, detail="Access denied - not your job")
+    
+    # Get all job seeker profiles
+    job_seekers = await db.job_seeker_profiles.find({}).to_list(500)
+    
+    # Get existing applications for this job to exclude already applied candidates
+    existing_applications = await db.job_applications.find({"job_id": job_id}).to_list(1000)
+    applied_seeker_ids = {app["job_seeker_id"] for app in existing_applications}
+    
+    candidate_suggestions = []
+    for seeker in job_seekers:
+        # Skip candidates who already applied
+        if seeker["id"] in applied_seeker_ids:
+            continue
+            
+        # Remove MongoDB ObjectId
+        if '_id' in seeker:
+            del seeker['_id']
+        
+        # Calculate compatibility score
+        compatibility_score, score_breakdown = calculate_overall_compatibility_score(
+            seeker, job, employer
+        )
+        
+        # Add matching info to candidate
+        candidate = {
+            "job_seeker_id": seeker["id"],
+            "candidate_name": f"{seeker.get('first_name', '')} {seeker.get('last_name', '')}".strip(),
+            "candidate_phone": seeker.get("phone"),
+            "candidate_neighborhoods": seeker.get("neighborhoods", []),
+            "candidate_soft_skills": seeker.get("soft_skills", []),
+            "candidate_motivation": seeker.get("motivation_text"),
+            "candidate_availability_days": seeker.get("availability_days", []),
+            "candidate_availability_hours": seeker.get("availability_hours"),
+            "candidate_work_time_preference": seeker.get("work_time_preference"),
+            "candidate_start_date_availability": seeker.get("start_date_availability"),
+            "candidate_experiences": seeker.get("experiences", []),
+            "compatibility_score": round(compatibility_score, 3),
+            "score_breakdown": score_breakdown,
+            "match_percentage": round(compatibility_score * 100),
+            "recommendation_reason": generate_recommendation_reason(score_breakdown, compatibility_score)
+        }
+        
+        candidate_suggestions.append(candidate)
+    
+    # Sort by compatibility score (highest first) and limit results
+    candidate_suggestions.sort(key=lambda x: x["compatibility_score"], reverse=True)
+    return candidate_suggestions[:limit]
+
+@api_router.get("/matching/score/{job_id}/{job_seeker_id}")
+async def get_specific_compatibility_score(
+    job_id: str, 
+    job_seeker_id: str,
+    current_user: User = Depends(get_current_user)
+):
+    """Get detailed compatibility score between a specific job and job seeker"""
+    # Get job
+    job = await db.jobs.find_one({"id": job_id})
+    if not job:
+        raise HTTPException(status_code=404, detail="Job not found")
+    
+    # Get job seeker profile
+    job_seeker = await db.job_seeker_profiles.find_one({"id": job_seeker_id})
+    if not job_seeker:
+        raise HTTPException(status_code=404, detail="Job seeker not found")
+    
+    # Get employer profile
+    employer = await db.employer_profiles.find_one({"id": job["employer_id"]})
+    
+    # Calculate detailed compatibility
+    compatibility_score, score_breakdown = calculate_overall_compatibility_score(
+        job_seeker, job, employer
+    )
+    
+    return {
+        "job_id": job_id,
+        "job_seeker_id": job_seeker_id,
+        "job_title": job.get("title"),
+        "candidate_name": f"{job_seeker.get('first_name', '')} {job_seeker.get('last_name', '')}".strip(),
+        "compatibility_score": round(compatibility_score, 3),
+        "match_percentage": round(compatibility_score * 100),
+        "score_breakdown": score_breakdown,
+        "recommendation": generate_recommendation_reason(score_breakdown, compatibility_score)
+    }
+
+def generate_recommendation_reason(score_breakdown: Dict[str, float], total_score: float) -> str:
+    """Generate a human-readable recommendation reason based on scores"""
+    strengths = []
+    
+    if score_breakdown.get('geographic', 0) > 0.8:
+        strengths.append("excellente localisation")
+    elif score_breakdown.get('geographic', 0) > 0.6:
+        strengths.append("bonne localisation")
+    
+    if score_breakdown.get('soft_skills', 0) > 0.8:
+        strengths.append("qualités personnelles excellentes")
+    elif score_breakdown.get('soft_skills', 0) > 0.6:
+        strengths.append("bonnes qualités personnelles")
+    
+    if score_breakdown.get('availability', 0) > 0.8:
+        strengths.append("très disponible")
+    elif score_breakdown.get('availability', 0) > 0.6:
+        strengths.append("bonne disponibilité")
+    
+    if score_breakdown.get('motivation', 0) > 0.8:
+        strengths.append("très motivé(e)")
+    elif score_breakdown.get('motivation', 0) > 0.6:
+        strengths.append("bien motivé(e)")
+    
+    if score_breakdown.get('experience', 0) > 0.7:
+        strengths.append("expériences pertinentes")
+    
+    if total_score > 0.8:
+        return f"Candidat excellent : {', '.join(strengths[:3])}"
+    elif total_score > 0.6:
+        return f"Bon candidat : {', '.join(strengths[:2])}"
+    elif total_score > 0.4:
+        return f"Candidat potentiel : {', '.join(strengths[:1]) if strengths else 'profil intéressant'}"
+    else:
+        return "Compatibilité limitée"
+
 # Data routes
 @api_router.get("/data/neighborhoods")
 async def get_neighborhoods():
