@@ -1198,6 +1198,33 @@ def main():
     except Exception as e:
         print(f"💥 Employer Applications After Application crashed: {str(e)}")
     
+    # ========== PHASE 2: INTELLIGENT MATCHING ALGORITHM TESTS ==========
+    print(f"\n🧠 Running Phase 2: Intelligent Matching Algorithm tests...")
+    
+    # Share job ID between testers for matching tests
+    if hasattr(employer_tester, 'test_job_id'):
+        tester.test_job_id = employer_tester.test_job_id
+        employer_tester.test_job_id = employer_tester.test_job_id  # Ensure employer tester has it
+    
+    # Run matching algorithm tests
+    for test_name, test_func in matching_algorithm_tests:
+        print(f"\n🧠 Running {test_name} tests...")
+        try:
+            success = test_func()
+            if not success:
+                print(f"⚠️  {test_name} had failures")
+        except Exception as e:
+            print(f"💥 {test_name} crashed: {str(e)}")
+    
+    # Test invalid endpoints
+    print(f"\n🔍 Running Invalid Endpoints tests...")
+    try:
+        success = tester.test_invalid_endpoints()
+        if not success:
+            print(f"⚠️  Invalid Endpoints tests had failures")
+    except Exception as e:
+        print(f"💥 Invalid Endpoints tests crashed: {str(e)}")
+    
     # Combine test results
     total_tests = tester.tests_run + employer_tester.tests_run
     total_passed = tester.tests_passed + employer_tester.tests_passed
