@@ -194,10 +194,7 @@ metadata:
   run_ui: false
 
 test_plan:
-  current_focus:
-    - "Développer algorithme de scoring de compatibilité intelligent"
-    - "Endpoints pour suggestions bidirectionnelles"
-    - "Interface suggestions d'emplois pour job seekers"
+  current_focus: []
   stuck_tasks: []
   test_all: false
   test_priority: "high_first"
