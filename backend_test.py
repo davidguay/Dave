@@ -581,6 +581,502 @@ class JobCiteAPITester:
         
         return all_passed
 
+    # ========== PHASE 2: INTELLIGENT MATCHING ALGORITHM TESTS ==========
+    
+    def test_job_suggestions_for_seeker(self):
+        """Test intelligent job suggestions for job seeker with compatibility scoring"""
+        success, response = self.run_test(
+            "Get Job Suggestions for Job Seeker",
+            "GET",
+            f"/matching/suggestions/jobs/{self.user_id}",
+            200
+        )
+        
+        if success:
+            print(f"   Found {len(response)} job suggestions")
+            if len(response) > 0:
+                job = response[0]  # Check first suggestion
+                print(f"   Top suggestion: {job.get('title')} at {job.get('company_name')}")
+                print(f"   Compatibility score: {job.get('compatibility_score')}")
+                print(f"   Match percentage: {job.get('match_percentage')}%")
+                
+                # Verify score breakdown exists and has all 6 criteria
+                score_breakdown = job.get('score_breakdown', {})
+                expected_criteria = ['geographic', 'availability', 'languages', 'soft_skills', 'experience', 'motivation']
+                
+                criteria_present = sum(1 for criteria in expected_criteria if criteria in score_breakdown)
+                print(f"   Score breakdown criteria: {criteria_present}/{len(expected_criteria)}")
+                
+                # Print detailed breakdown
+                for criteria in expected_criteria:
+                    if criteria in score_breakdown:
+                        print(f"     {criteria}: {score_breakdown[criteria]:.3f}")
+                
+                # Verify jobs are ranked by compatibility (highest first)
+                if len(response) > 1:
+                    scores = [job.get('compatibility_score', 0) for job in response]
+                    is_sorted = all(scores[i] >= scores[i+1] for i in range(len(scores)-1))
+                    print(f"   Jobs properly ranked by score: {'Yes' if is_sorted else 'No'}")
+                    
+                    return criteria_present >= 6 and is_sorted
+                else:
+                    return criteria_present >= 6
+            else:
+                print("   ⚠️ No job suggestions found")
+                return True  # Not necessarily a failure if no jobs exist
+        
+        return success
+
+    def test_candidate_suggestions_for_job(self):
+        """Test intelligent candidate suggestions for employer with compatibility scoring"""
+        if not hasattr(self, 'test_job_id') or not self.test_job_id:
+            print("   ⚠️ No job ID available, skipping candidate suggestions test")
+            return True
+        
+        success, response = self.run_test(
+            "Get Candidate Suggestions for Job",
+            "GET",
+            f"/matching/suggestions/candidates/{self.test_job_id}",
+            200
+        )
+        
+        if success:
+            print(f"   Found {len(response)} candidate suggestions")
+            if len(response) > 0:
+                candidate = response[0]  # Check first suggestion
+                print(f"   Top candidate: {candidate.get('candidate_name')}")
+                print(f"   Compatibility score: {candidate.get('compatibility_score')}")
+                print(f"   Match percentage: {candidate.get('match_percentage')}%")
+                print(f"   Recommendation: {candidate.get('recommendation_reason')}")
+                
+                # Verify score breakdown exists and has all 6 criteria
+                score_breakdown = candidate.get('score_breakdown', {})
+                expected_criteria = ['geographic', 'availability', 'languages', 'soft_skills', 'experience', 'motivation']
+                
+                criteria_present = sum(1 for criteria in expected_criteria if criteria in score_breakdown)
+                print(f"   Score breakdown criteria: {criteria_present}/{len(expected_criteria)}")
+                
+                # Print detailed breakdown
+                for criteria in expected_criteria:
+                    if criteria in score_breakdown:
+                        print(f"     {criteria}: {score_breakdown[criteria]:.3f}")
+                
+                # Verify candidates are ranked by compatibility (highest first)
+                if len(response) > 1:
+                    scores = [cand.get('compatibility_score', 0) for cand in response]
+                    is_sorted = all(scores[i] >= scores[i+1] for i in range(len(scores)-1))
+                    print(f"   Candidates properly ranked by score: {'Yes' if is_sorted else 'No'}")
+                    
+                    return criteria_present >= 6 and is_sorted
+                else:
+                    return criteria_present >= 6
+            else:
+                print("   ⚠️ No candidate suggestions found")
+                return True  # Not necessarily a failure if no candidates exist
+        
+        return success
+
+    def test_specific_compatibility_score(self):
+        """Test detailed compatibility score between specific job and job seeker"""
+        if not hasattr(self, 'test_job_id') or not self.test_job_id:
+            print("   ⚠️ No job ID available, skipping specific compatibility test")
+            return True
+        
+        # Get job seeker profile to get the job seeker ID
+        success_profile, profile_response = self.run_test(
+            "Get Job Seeker Profile for Compatibility Test",
+            "GET",
+            "/profiles/job-seeker",
+            200
+        )
+        
+        if not success_profile:
+            print("   ⚠️ Could not get job seeker profile")
+            return False
+        
+        job_seeker_id = profile_response.get('id')
+        if not job_seeker_id:
+            print("   ⚠️ No job seeker ID found in profile")
+            return False
+        
+        success, response = self.run_test(
+            "Get Specific Compatibility Score",
+            "GET",
+            f"/matching/score/{self.test_job_id}/{job_seeker_id}",
+            200
+        )
+        
+        if success:
+            print(f"   Job: {response.get('job_title')}")
+            print(f"   Candidate: {response.get('candidate_name')}")
+            print(f"   Compatibility score: {response.get('compatibility_score')}")
+            print(f"   Match percentage: {response.get('match_percentage')}%")
+            print(f"   Recommendation: {response.get('recommendation')}")
+            
+            # Verify score breakdown exists and has all 6 criteria
+            score_breakdown = response.get('score_breakdown', {})
+            expected_criteria = ['geographic', 'availability', 'languages', 'soft_skills', 'experience', 'motivation']
+            
+            criteria_present = sum(1 for criteria in expected_criteria if criteria in score_breakdown)
+            print(f"   Score breakdown criteria: {criteria_present}/{len(expected_criteria)}")
+            
+            # Print detailed breakdown with weights verification
+            total_weighted_score = 0
+            weights = {'geographic': 0.25, 'availability': 0.20, 'languages': 0.15, 'soft_skills': 0.20, 'experience': 0.10, 'motivation': 0.10}
+            
+            for criteria in expected_criteria:
+                if criteria in score_breakdown:
+                    score = score_breakdown[criteria]
+                    weight = weights.get(criteria, 0)
+                    weighted_contribution = score * weight
+                    total_weighted_score += weighted_contribution
+                    print(f"     {criteria}: {score:.3f} (weight: {weight:.2f}, contribution: {weighted_contribution:.3f})")
+            
+            print(f"   Calculated total score: {total_weighted_score:.3f}")
+            print(f"   API returned score: {response.get('compatibility_score')}")
+            
+            # Verify the calculation is approximately correct (allowing for rounding)
+            score_match = abs(total_weighted_score - response.get('compatibility_score', 0)) < 0.01
+            print(f"   Score calculation accurate: {'Yes' if score_match else 'No'}")
+            
+            return criteria_present >= 6 and score_match
+        
+        return success
+
+    def test_montreal_geographic_matching(self):
+        """Test Montreal-specific geographic compatibility scoring"""
+        # Create a test job seeker with specific Montreal neighborhoods
+        test_neighborhoods = ["Le Plateau-Mont-Royal", "Ville-Marie (Centre-Ville)"]
+        
+        # Test geographic scoring by creating profiles with different neighborhood combinations
+        geographic_test_data = {
+            "first_name": "Marie",
+            "last_name": "Géographique",
+            "phone": "(514) 555-9999",
+            "neighborhoods": test_neighborhoods,
+            "soft_skills": ["reliable", "motivated"],
+            "motivation_text": "Test geographic matching",
+            "availability_days": ["monday", "tuesday", "wednesday"],
+            "availability_hours": "flexible",
+            "work_time_preference": "partTime",
+            "experiences": []
+        }
+        
+        # Create a temporary user for geographic testing
+        geo_tester = JobCiteAPITester()
+        geo_tester.test_email = f"geo_test_{datetime.now().strftime('%H%M%S')}@test.com"
+        
+        # Register and create profile
+        if not geo_tester.test_user_registration():
+            print("   ⚠️ Could not create geographic test user")
+            return False
+        
+        if not geo_tester.test_role_selection():
+            print("   ⚠️ Could not set role for geographic test user")
+            return False
+        
+        success, response = geo_tester.run_test(
+            "Create Geographic Test Profile",
+            "POST",
+            "/profiles/job-seeker",
+            200,
+            data=geographic_test_data
+        )
+        
+        if not success:
+            print("   ⚠️ Could not create geographic test profile")
+            return False
+        
+        geo_job_seeker_id = response.get('id')
+        
+        # Test geographic compatibility with different job locations
+        if hasattr(self, 'test_job_id') and self.test_job_id:
+            success, response = geo_tester.run_test(
+                "Test Geographic Compatibility",
+                "GET",
+                f"/matching/score/{self.test_job_id}/{geo_job_seeker_id}",
+                200
+            )
+            
+            if success:
+                score_breakdown = response.get('score_breakdown', {})
+                geo_score = score_breakdown.get('geographic', 0)
+                
+                print(f"   Geographic compatibility score: {geo_score:.3f}")
+                print(f"   Job seeker neighborhoods: {test_neighborhoods}")
+                
+                # The score should be reasonable for Montreal area matching
+                if geo_score >= 0.3:  # At least general Montreal compatibility
+                    print("   ✅ Geographic scoring working correctly")
+                    return True
+                else:
+                    print("   ❌ Geographic scoring seems too low")
+                    return False
+        
+        print("   ⚠️ Could not test geographic compatibility - no job available")
+        return True
+
+    def test_weighted_scoring_algorithm(self):
+        """Test that the weighted scoring algorithm uses correct weights"""
+        if not hasattr(self, 'test_job_id') or not self.test_job_id:
+            print("   ⚠️ No job ID available, skipping weighted scoring test")
+            return True
+        
+        # Get job seeker profile
+        success_profile, profile_response = self.run_test(
+            "Get Profile for Weighted Scoring Test",
+            "GET",
+            "/profiles/job-seeker",
+            200
+        )
+        
+        if not success_profile:
+            return False
+        
+        job_seeker_id = profile_response.get('id')
+        
+        success, response = self.run_test(
+            "Test Weighted Scoring Algorithm",
+            "GET",
+            f"/matching/score/{self.test_job_id}/{job_seeker_id}",
+            200
+        )
+        
+        if success:
+            score_breakdown = response.get('score_breakdown', {})
+            total_score = response.get('compatibility_score', 0)
+            
+            # Expected weights according to requirements
+            expected_weights = {
+                'geographic': 0.25,      # 25%
+                'availability': 0.20,    # 20%
+                'languages': 0.15,       # 15%
+                'soft_skills': 0.20,     # 20%
+                'experience': 0.10,      # 10%
+                'motivation': 0.10       # 10%
+            }
+            
+            print("   Verifying weighted scoring algorithm:")
+            calculated_total = 0
+            
+            for criteria, expected_weight in expected_weights.items():
+                individual_score = score_breakdown.get(criteria, 0)
+                weighted_contribution = individual_score * expected_weight
+                calculated_total += weighted_contribution
+                
+                print(f"     {criteria}: {individual_score:.3f} × {expected_weight:.2f} = {weighted_contribution:.3f}")
+            
+            print(f"   Calculated total: {calculated_total:.3f}")
+            print(f"   API returned total: {total_score:.3f}")
+            print(f"   Difference: {abs(calculated_total - total_score):.3f}")
+            
+            # Verify weights sum to 1.0
+            weights_sum = sum(expected_weights.values())
+            print(f"   Weights sum to: {weights_sum:.2f} (should be 1.00)")
+            
+            # Test passes if calculation is accurate and weights sum correctly
+            calculation_accurate = abs(calculated_total - total_score) < 0.01
+            weights_correct = abs(weights_sum - 1.0) < 0.01
+            
+            print(f"   Calculation accurate: {'Yes' if calculation_accurate else 'No'}")
+            print(f"   Weights correct: {'Yes' if weights_correct else 'No'}")
+            
+            return calculation_accurate and weights_correct
+        
+        return success
+
+    def test_filtering_already_applied_candidates(self):
+        """Test that candidate suggestions filter out already applied candidates"""
+        if not hasattr(self, 'test_job_id') or not self.test_job_id:
+            print("   ⚠️ No job ID available, skipping filtering test")
+            return True
+        
+        # First, get candidate suggestions before any applications
+        success1, response1 = self.run_test(
+            "Get Candidates Before Application",
+            "GET",
+            f"/matching/suggestions/candidates/{self.test_job_id}",
+            200
+        )
+        
+        if not success1:
+            return False
+        
+        initial_count = len(response1)
+        print(f"   Candidates before application: {initial_count}")
+        
+        # Find our job seeker in the suggestions
+        our_job_seeker_found = False
+        for candidate in response1:
+            if candidate.get('candidate_name') == "Sophie Martineau":  # Our test job seeker
+                our_job_seeker_found = True
+                break
+        
+        print(f"   Our job seeker in suggestions: {'Yes' if our_job_seeker_found else 'No'}")
+        
+        # Apply to the job (if not already applied)
+        if not hasattr(self, 'test_application_id'):
+            application_data = {
+                "job_id": self.test_job_id,
+                "message": "Test application for filtering"
+            }
+            
+            success_app, response_app = self.run_test(
+                "Apply to Job for Filtering Test",
+                "POST",
+                "/applications",
+                200,
+                data=application_data
+            )
+            
+            if success_app:
+                self.test_application_id = response_app.get('id')
+                print(f"   Applied to job successfully")
+            else:
+                print("   ⚠️ Could not apply to job (might already be applied)")
+        
+        # Get candidate suggestions after application
+        success2, response2 = self.run_test(
+            "Get Candidates After Application",
+            "GET",
+            f"/matching/suggestions/candidates/{self.test_job_id}",
+            200
+        )
+        
+        if success2:
+            final_count = len(response2)
+            print(f"   Candidates after application: {final_count}")
+            
+            # Check if our job seeker is now filtered out
+            our_job_seeker_still_there = False
+            for candidate in response2:
+                if candidate.get('candidate_name') == "Sophie Martineau":
+                    our_job_seeker_still_there = True
+                    break
+            
+            print(f"   Our job seeker still in suggestions: {'Yes' if our_job_seeker_still_there else 'No'}")
+            
+            # Test passes if our job seeker was initially there but is now filtered out
+            if our_job_seeker_found and not our_job_seeker_still_there:
+                print("   ✅ Filtering working correctly - applied candidate removed")
+                return True
+            elif not our_job_seeker_found:
+                print("   ⚠️ Could not verify filtering - job seeker not initially found")
+                return True  # Not necessarily a failure
+            else:
+                print("   ❌ Filtering not working - applied candidate still in suggestions")
+                return False
+        
+        return success2
+
+    def test_comprehensive_matching_workflow(self):
+        """Test the complete intelligent matching workflow with diverse profiles"""
+        print("   Testing comprehensive matching workflow...")
+        
+        # Create diverse job seeker profiles for testing
+        diverse_profiles = [
+            {
+                "first_name": "Jean",
+                "last_name": "Expérimenté",
+                "phone": "(514) 555-1111",
+                "neighborhoods": ["Rosemont-La Petite-Patrie"],
+                "soft_skills": ["reliable", "punctual", "team_player", "quick_learner"],
+                "motivation_text": "J'ai 5 ans d'expérience dans la restauration et je cherche un nouveau défi. Je suis passionné par le service à la clientèle et j'aime travailler en équipe.",
+                "availability_days": ["monday", "tuesday", "wednesday", "thursday", "friday"],
+                "availability_hours": "morning",
+                "work_time_preference": "fullTime",
+                "experiences": [
+                    {"company": "Restaurant Le Gourmet", "position": "Serveur", "duration": "3 ans", "description": "Service à la clientèle, gestion des commandes"},
+                    {"company": "Bistro Central", "position": "Barista", "duration": "2 ans", "description": "Préparation de cafés, service rapide"}
+                ]
+            },
+            {
+                "first_name": "Maria",
+                "last_name": "Débutante",
+                "phone": "(514) 555-2222",
+                "neighborhoods": ["Côte-des-Neiges-Notre-Dame-de-Grâce"],
+                "soft_skills": ["motivated", "good_attitude"],
+                "motivation_text": "Je suis nouvelle sur le marché du travail et très motivée à apprendre.",
+                "availability_days": ["saturday", "sunday"],
+                "availability_hours": "flexible",
+                "work_time_preference": "partTime",
+                "experiences": []
+            }
+        ]
+        
+        created_profiles = []
+        
+        # Create diverse profiles
+        for i, profile_data in enumerate(diverse_profiles):
+            profile_tester = JobCiteAPITester()
+            profile_tester.test_email = f"diverse_test_{i}_{datetime.now().strftime('%H%M%S')}@test.com"
+            
+            if profile_tester.test_user_registration() and profile_tester.test_role_selection():
+                success, response = profile_tester.run_test(
+                    f"Create Diverse Profile {i+1}",
+                    "POST",
+                    "/profiles/job-seeker",
+                    200,
+                    data=profile_data
+                )
+                
+                if success:
+                    created_profiles.append({
+                        'tester': profile_tester,
+                        'profile_id': response.get('id'),
+                        'name': f"{profile_data['first_name']} {profile_data['last_name']}"
+                    })
+                    print(f"     Created profile: {profile_data['first_name']} {profile_data['last_name']}")
+        
+        print(f"   Created {len(created_profiles)} diverse profiles")
+        
+        # Test job suggestions for each profile
+        if hasattr(self, 'test_job_id') and self.test_job_id:
+            for profile in created_profiles:
+                success, response = profile['tester'].run_test(
+                    f"Job Suggestions for {profile['name']}",
+                    "GET",
+                    f"/matching/suggestions/jobs/{profile['tester'].user_id}",
+                    200
+                )
+                
+                if success and len(response) > 0:
+                    top_job = response[0]
+                    print(f"     {profile['name']}: Top match {top_job.get('match_percentage')}% - {top_job.get('title')}")
+                    
+                    # Verify score breakdown
+                    breakdown = top_job.get('score_breakdown', {})
+                    if len(breakdown) >= 6:
+                        print(f"       Score breakdown complete: ✅")
+                    else:
+                        print(f"       Score breakdown incomplete: ❌ ({len(breakdown)}/6 criteria)")
+        
+        # Test candidate suggestions show diverse compatibility scores
+        if hasattr(self, 'test_job_id') and self.test_job_id:
+            success, response = self.run_test(
+                "Diverse Candidate Suggestions",
+                "GET",
+                f"/matching/suggestions/candidates/{self.test_job_id}",
+                200
+            )
+            
+            if success:
+                print(f"   Found {len(response)} total candidates")
+                
+                # Check for score diversity
+                scores = [cand.get('compatibility_score', 0) for cand in response]
+                if len(scores) > 1:
+                    score_range = max(scores) - min(scores)
+                    print(f"   Score range: {min(scores):.3f} to {max(scores):.3f} (range: {score_range:.3f})")
+                    
+                    # Good matching should show some score diversity
+                    diverse_scoring = score_range > 0.1
+                    print(f"   Score diversity: {'Good' if diverse_scoring else 'Limited'}")
+                    
+                    return diverse_scoring
+        
+        return len(created_profiles) > 0
+
 def main():
     from datetime import datetime
     print("🚀 Starting Job Cité API Tests")
