@@ -250,6 +250,241 @@ class JobApplicationStatusUpdate(BaseModel):
     status: str  # pending, reviewed, contacted, accepted, rejected
     employer_notes: Optional[str] = None
 
+# Matching Algorithm Functions
+def calculate_geographic_compatibility(job_seeker_neighborhoods: List[str], job_neighborhood: str) -> float:
+    """Calculate geographic compatibility score (0-1)"""
+    if not job_seeker_neighborhoods or not job_neighborhood:
+        return 0.0
+    
+    # Direct match gets maximum score
+    if job_neighborhood in job_seeker_neighborhoods:
+        return 1.0
+    
+    # Partial matches for adjacent neighborhoods
+    neighborhood_proximity = {
+        'Ville-Marie (Centre-Ville)': ['Vieux-Montréal', 'Quartier des Spectacles', 'Quartier Latin'],
+        'Le Plateau-Mont-Royal': ['Mile-End', 'Little Italy', 'Rosemont-La Petite-Patrie'],
+        'Rosemont-La Petite-Patrie': ['Le Plateau-Mont-Royal', 'Petite-Patrie', 'Villeray'],
+        'Saint-Henri': ['Griffintown', 'Pointe-Saint-Charles', 'Verdun'],
+        'Griffintown': ['Ville-Marie (Centre-Ville)', 'Saint-Henri', 'Vieux-Montréal']
+    }
+    
+    for neighborhood in job_seeker_neighborhoods:
+        if job_neighborhood in neighborhood_proximity.get(neighborhood, []):
+            return 0.7
+        if neighborhood in neighborhood_proximity.get(job_neighborhood, []):
+            return 0.7
+    
+    return 0.3  # Still some compatibility for Montreal area
+
+def calculate_availability_compatibility(
+    job_seeker_days: List[str], 
+    job_seeker_hours: str,
+    job_seeker_work_time: str,
+    job_requirements: Dict
+) -> float:
+    """Calculate availability compatibility score (0-1)"""
+    score = 0.0
+    
+    # Days compatibility (0.4 weight)
+    if job_seeker_days:
+        # Assume most jobs need weekdays, give bonus for weekend availability
+        weekdays = ['monday', 'tuesday', 'wednesday', 'thursday', 'friday']
+        weekends = ['saturday', 'sunday']
+        
+        has_weekdays = any(day in job_seeker_days for day in weekdays)
+        has_weekends = any(day in job_seeker_days for day in weekends)
+        
+        if has_weekdays and has_weekends:
+            score += 0.4  # Very flexible
+        elif has_weekdays:
+            score += 0.35  # Good for most jobs
+        elif has_weekends:
+            score += 0.25  # Good for retail/service
+        else:
+            score += 0.1  # Limited availability
+    
+    # Hours compatibility (0.3 weight)
+    if job_seeker_hours:
+        if job_seeker_hours == 'flexible':
+            score += 0.3
+        elif job_seeker_hours in ['morning', 'afternoon', 'evening']:
+            score += 0.25
+        else:
+            score += 0.2
+    
+    # Work time preference compatibility (0.3 weight)
+    if job_seeker_work_time:
+        # Most entry-level jobs are part-time, so give higher score for part-time preference
+        work_time_scores = {
+            'partTime': 0.3, 'student': 0.28, 'flexibleHours': 0.25,
+            'fullTime': 0.22, 'weekend': 0.2, 'evenings': 0.18, 
+            'casual': 0.15, 'summer': 0.1
+        }
+        score += work_time_scores.get(job_seeker_work_time, 0.15)
+    
+    return min(score, 1.0)
+
+def calculate_language_compatibility(job_seeker_profile: Dict, employer_languages: List[str]) -> float:
+    """Calculate language compatibility score (0-1)"""
+    if not employer_languages:
+        return 1.0  # No language requirements
+    
+    # For now, assume job seekers in Montreal have basic French/English
+    # In a real system, this would be part of the job seeker profile
+    assumed_languages = ['french', 'english']
+    
+    if 'bilingual' in employer_languages:
+        # Require both French and English
+        return 0.8  # Assume good bilingual capability in Montreal
+    
+    # Check individual language requirements
+    matches = sum(1 for lang in employer_languages if lang in assumed_languages)
+    total_required = len(employer_languages)
+    
+    return matches / total_required if total_required > 0 else 1.0
+
+def calculate_soft_skills_compatibility(job_seeker_skills: List[str], job_type: str) -> float:
+    """Calculate soft skills compatibility score (0-1)"""
+    if not job_seeker_skills:
+        return 0.0
+    
+    # Define important skills for different job types
+    job_type_skills = {
+        'restaurant': ['reliable', 'team_player', 'quick_learner', 'good_attitude'],
+        'retail': ['good_attitude', 'reliable', 'motivated', 'team_player'],
+        'customer_service': ['good_attitude', 'motivated', 'reliable', 'team_player'],
+        'general_helper': ['reliable', 'motivated', 'quick_learner'],
+        'kitchen_helper': ['reliable', 'team_player', 'quick_learner'],
+        'other': ['reliable', 'motivated', 'good_attitude']
+    }
+    
+    important_skills = job_type_skills.get(job_type, job_type_skills['other'])
+    matches = sum(1 for skill in job_seeker_skills if skill in important_skills)
+    
+    # Bonus for having many skills
+    skill_bonus = min(len(job_seeker_skills) * 0.1, 0.3)
+    base_score = matches / len(important_skills) if important_skills else 0
+    
+    return min(base_score + skill_bonus, 1.0)
+
+def calculate_experience_compatibility(job_seeker_experiences: List[Dict], job_type: str) -> float:
+    """Calculate experience compatibility score (0-1)"""
+    if not job_seeker_experiences:
+        return 0.5  # Neutral score for no experience (entry-level focus)
+    
+    # Keywords for different job types
+    job_type_keywords = {
+        'restaurant': ['restaurant', 'food', 'service', 'customer', 'hospitality', 'server', 'kitchen'],
+        'retail': ['retail', 'sales', 'customer', 'store', 'shop', 'cash', 'inventory'],
+        'customer_service': ['customer', 'service', 'support', 'communication', 'phone', 'help'],
+        'general_helper': ['helper', 'assistant', 'support', 'maintenance', 'cleaning'],
+        'kitchen_helper': ['kitchen', 'food', 'cooking', 'prep', 'restaurant', 'culinary']
+    }
+    
+    keywords = job_type_keywords.get(job_type, [])
+    if not keywords:
+        return 0.6  # Default score if job type not found
+    
+    total_relevance = 0
+    for exp in job_seeker_experiences:
+        exp_text = f"{exp.get('title', '')} {exp.get('description', '')} {exp.get('type', '')}".lower()
+        matches = sum(1 for keyword in keywords if keyword in exp_text)
+        total_relevance += matches / len(keywords) if keywords else 0
+    
+    # Average relevance across experiences, with bonus for multiple relevant experiences
+    avg_relevance = total_relevance / len(job_seeker_experiences)
+    experience_bonus = min(len(job_seeker_experiences) * 0.1, 0.2)
+    
+    return min(avg_relevance + experience_bonus + 0.3, 1.0)  # +0.3 base for having any experience
+
+def calculate_motivation_compatibility(motivation_text: str) -> float:
+    """Calculate motivation compatibility score based on text analysis (0-1)"""
+    if not motivation_text:
+        return 0.5  # Neutral score for no motivation text
+    
+    # Positive motivation keywords
+    positive_keywords = [
+        'motivated', 'passionate', 'learn', 'grow', 'team', 'help', 'service',
+        'experience', 'career', 'opportunity', 'dedicated', 'hardworking',
+        'enthusiastic', 'eager', 'responsible', 'reliable', 'committed'
+    ]
+    
+    text_lower = motivation_text.lower()
+    word_count = len(text_lower.split())
+    keyword_matches = sum(1 for keyword in positive_keywords if keyword in text_lower)
+    
+    # Base score from keyword density
+    keyword_density = keyword_matches / len(positive_keywords)
+    
+    # Length bonus (detailed motivation shows effort)
+    length_bonus = min(word_count / 50, 0.3)  # Up to 0.3 bonus for 50+ words
+    
+    # Quality indicators
+    quality_bonus = 0
+    if len(text_lower) > 100:  # Substantial text
+        quality_bonus += 0.1
+    if any(word in text_lower for word in ['because', 'since', 'want to', 'goal']):  # Shows reasoning
+        quality_bonus += 0.1
+    
+    return min(keyword_density + length_bonus + quality_bonus + 0.4, 1.0)  # +0.4 base for having motivation
+
+def calculate_overall_compatibility_score(
+    job_seeker_profile: Dict, 
+    job: Dict, 
+    employer_profile: Dict
+) -> Tuple[float, Dict[str, float]]:
+    """
+    Calculate overall compatibility score with weighted criteria
+    Returns: (total_score, breakdown_scores)
+    """
+    
+    # Extract data safely
+    job_seeker_neighborhoods = job_seeker_profile.get('neighborhoods', [])
+    job_seeker_skills = job_seeker_profile.get('soft_skills', [])
+    job_seeker_days = job_seeker_profile.get('availability_days', [])
+    job_seeker_hours = job_seeker_profile.get('availability_hours', '')
+    job_seeker_work_time = job_seeker_profile.get('work_time_preference', '')
+    job_seeker_experiences = job_seeker_profile.get('experiences', [])
+    job_seeker_motivation = job_seeker_profile.get('motivation_text', '')
+    
+    job_neighborhood = job.get('neighborhood', '')
+    job_type = job.get('job_type', '')
+    employer_languages = employer_profile.get('languages_required', []) if employer_profile else []
+    
+    # Calculate individual scores
+    geo_score = calculate_geographic_compatibility(job_seeker_neighborhoods, job_neighborhood)
+    availability_score = calculate_availability_compatibility(
+        job_seeker_days, job_seeker_hours, job_seeker_work_time, {}
+    )
+    language_score = calculate_language_compatibility(job_seeker_profile, employer_languages)
+    skills_score = calculate_soft_skills_compatibility(job_seeker_skills, job_type)
+    experience_score = calculate_experience_compatibility(job_seeker_experiences, job_type)
+    motivation_score = calculate_motivation_compatibility(job_seeker_motivation)
+    
+    # Weighted total (weights must sum to 1.0)
+    weights = {
+        'geographic': 0.25,
+        'availability': 0.20,
+        'languages': 0.15,
+        'soft_skills': 0.20,
+        'experience': 0.10,
+        'motivation': 0.10
+    }
+    
+    breakdown = {
+        'geographic': geo_score,
+        'availability': availability_score,
+        'languages': language_score,
+        'soft_skills': skills_score,
+        'experience': experience_score,
+        'motivation': motivation_score
+    }
+    
+    total_score = sum(score * weights[key] for key, score in breakdown.items())
+    
+    return total_score, breakdown
+
 # Utility functions
 def hash_password(password: str) -> str:
     return bcrypt.hashpw(password.encode('utf-8'), bcrypt.gensalt()).decode('utf-8')
