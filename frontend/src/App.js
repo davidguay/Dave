@@ -2328,6 +2328,258 @@ const EmployerDashboard = () => {
           </Card>
         </div>
 
+        {/* Recommended Candidates Section */}
+        {showRecommendations && employerJobs.length > 0 && (
+          <Card className="mb-8 border-purple-200 bg-gradient-to-r from-purple-50 to-pink-50">
+            <CardHeader>
+              <div className="flex items-center justify-between">
+                <CardTitle className="flex items-center text-purple-900">
+                  <Star className="h-5 w-5 mr-2 text-yellow-500" />
+                  {language === 'fr' ? '🎯 Candidats recommandés' : '🎯 Recommended Candidates'}
+                </CardTitle>
+                <Button 
+                  variant="ghost" 
+                  size="sm"
+                  onClick={() => setShowRecommendations(false)}
+                  className="text-purple-700 hover:text-purple-900"
+                >
+                  ×
+                </Button>
+              </div>
+              <CardDescription className="text-purple-700">
+                {language === 'fr' 
+                  ? 'Ces candidats correspondent parfaitement aux exigences de vos postes'
+                  : 'These candidates perfectly match your job requirements'
+                }
+              </CardDescription>
+              
+              {/* Job Selection for Recommendations */}
+              <div className="flex items-center space-x-4 pt-2">
+                <Label className="text-purple-800">
+                  {language === 'fr' ? 'Voir les candidats pour:' : 'View candidates for:'}
+                </Label>
+                <Select 
+                  value={selectedJobForRecommendations || ''} 
+                  onValueChange={setSelectedJobForRecommendations}
+                >
+                  <SelectTrigger className="w-64 bg-white border-purple-300">
+                    <SelectValue placeholder={language === 'fr' ? 'Sélectionnez un emploi' : 'Select a job'} />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {employerJobs.map((job) => (
+                      <SelectItem key={job.id} value={job.id}>
+                        {job.title} - {job.neighborhood}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </div>
+            </CardHeader>
+            <CardContent>
+              {loadingRecommendations ? (
+                <div className="text-center py-4">
+                  <div className="text-purple-700">
+                    {language === 'fr' ? 'Analyse des meilleurs candidats...' : 'Analyzing best candidates...'}
+                  </div>
+                </div>
+              ) : !selectedJobForRecommendations ? (
+                <div className="text-center py-4">
+                  <Briefcase className="h-8 w-8 text-purple-400 mx-auto mb-2" />
+                  <p className="text-purple-700">
+                    {language === 'fr' 
+                      ? 'Sélectionnez un emploi pour voir les candidats recommandés' 
+                      : 'Select a job to see recommended candidates'
+                    }
+                  </p>
+                </div>
+              ) : recommendedCandidates.length === 0 ? (
+                <div className="text-center py-4">
+                  <User className="h-8 w-8 text-purple-400 mx-auto mb-2" />
+                  <p className="text-purple-700">
+                    {language === 'fr' 
+                      ? 'Aucun candidat recommandé pour ce poste' 
+                      : 'No recommended candidates for this position'
+                    }
+                  </p>
+                </div>
+              ) : (
+                <div className="grid gap-4">
+                  {recommendedCandidates.map((candidate) => (
+                    <Card key={candidate.job_seeker_id} className="border border-purple-200 hover:shadow-md transition-shadow bg-white">
+                      <CardContent className="p-4">
+                        <div className="flex justify-between items-start mb-3">
+                          <div className="flex-1">
+                            <h3 className="font-semibold text-gray-900 mb-1 flex items-center">
+                              <User className="h-4 w-4 mr-1" />
+                              {candidate.candidate_name}
+                            </h3>
+                            <div className="flex items-center text-sm text-gray-600 mb-2">
+                              {candidate.candidate_phone && (
+                                <>
+                                  <Phone className="h-3 w-3 mr-1" />
+                                  {candidate.candidate_phone}
+                                </>
+                              )}
+                              {candidate.candidate_neighborhoods && candidate.candidate_neighborhoods.length > 0 && (
+                                <>
+                                  <MapPin className="h-3 w-3 ml-3 mr-1" />
+                                  {candidate.candidate_neighborhoods.slice(0, 2).join(', ')}
+                                  {candidate.candidate_neighborhoods.length > 2 && ` +${candidate.candidate_neighborhoods.length - 2}`}
+                                </>
+                              )}
+                            </div>
+                          </div>
+                          <div className="flex items-center space-x-2">
+                            <div className={`px-3 py-1 rounded-full text-sm font-medium border ${getCompatibilityBadgeColor(candidate.match_percentage)}`}>
+                              {candidate.match_percentage}% {language === 'fr' ? 'compatible' : 'match'}
+                            </div>
+                          </div>
+                        </div>
+
+                        {/* Compatibility Breakdown */}
+                        <div className="grid grid-cols-3 gap-2 mb-3 text-xs">
+                          <div className="text-center">
+                            <div className={`font-medium ${getCompatibilityColor(candidate.score_breakdown?.geographic * 100)}`}>
+                              {Math.round((candidate.score_breakdown?.geographic || 0) * 100)}%
+                            </div>
+                            <div className="text-gray-500">
+                              {language === 'fr' ? 'Localisation' : 'Location'}
+                            </div>
+                          </div>
+                          <div className="text-center">
+                            <div className={`font-medium ${getCompatibilityColor(candidate.score_breakdown?.soft_skills * 100)}`}>
+                              {Math.round((candidate.score_breakdown?.soft_skills || 0) * 100)}%
+                            </div>
+                            <div className="text-gray-500">
+                              {language === 'fr' ? 'Qualités' : 'Skills'}
+                            </div>
+                          </div>
+                          <div className="text-center">
+                            <div className={`font-medium ${getCompatibilityColor(candidate.score_breakdown?.availability * 100)}`}>
+                              {Math.round((candidate.score_breakdown?.availability || 0) * 100)}%
+                            </div>
+                            <div className="text-gray-500">
+                              {language === 'fr' ? 'Disponibilité' : 'Availability'}
+                            </div>
+                          </div>
+                        </div>
+
+                        {/* Recommendation Reason */}
+                        {candidate.recommendation_reason && (
+                          <div className="bg-purple-50 border border-purple-200 rounded p-2 mb-3">
+                            <p className="text-xs text-purple-800">
+                              <Star className="h-3 w-3 inline mr-1" />
+                              {candidate.recommendation_reason}
+                            </p>
+                          </div>
+                        )}
+
+                        {/* Candidate Highlights */}
+                        <div className="grid md:grid-cols-2 gap-3 mb-3 text-sm">
+                          {/* Soft Skills */}
+                          {candidate.candidate_soft_skills && candidate.candidate_soft_skills.length > 0 && (
+                            <div>
+                              <span className="text-gray-600 font-medium">
+                                {language === 'fr' ? 'Qualités:' : 'Skills:'}
+                              </span>
+                              <div className="flex flex-wrap gap-1 mt-1">
+                                {candidate.candidate_soft_skills.slice(0, 3).map((skill, idx) => (
+                                  <Badge key={idx} variant="secondary" className="text-xs">
+                                    {skill}
+                                  </Badge>
+                                ))}
+                                {candidate.candidate_soft_skills.length > 3 && (
+                                  <Badge variant="outline" className="text-xs">
+                                    +{candidate.candidate_soft_skills.length - 3}
+                                  </Badge>
+                                )}
+                              </div>
+                            </div>
+                          )}
+
+                          {/* Availability */}
+                          <div>
+                            <span className="text-gray-600 font-medium">
+                              {language === 'fr' ? 'Disponibilité:' : 'Availability:'}
+                            </span>
+                            <div className="text-xs text-gray-700 mt-1">
+                              {candidate.candidate_availability_days && candidate.candidate_availability_days.length > 0 && (
+                                <div>{candidate.candidate_availability_days.slice(0, 3).join(', ')}</div>
+                              )}
+                              {candidate.candidate_work_time_preference && (
+                                <div>{candidate.candidate_work_time_preference}</div>
+                              )}
+                            </div>
+                          </div>
+                        </div>
+
+                        {/* Motivation Preview */}
+                        {candidate.candidate_motivation && (
+                          <div className="mb-3">
+                            <span className="text-gray-600 font-medium text-sm">
+                              {language === 'fr' ? 'Motivation:' : 'Motivation:'}
+                            </span>
+                            <p className="text-xs text-gray-700 bg-gray-50 p-2 rounded mt-1">
+                              "{candidate.candidate_motivation.substring(0, 120)}..."
+                            </p>
+                          </div>
+                        )}
+
+                        <div className="flex justify-between items-center pt-3 border-t">
+                          <div className="flex space-x-2">
+                            {candidate.candidate_experiences && candidate.candidate_experiences.length > 0 && (
+                              <Badge variant="outline" className="text-xs">
+                                📚 {candidate.candidate_experiences.length} {language === 'fr' ? 'expériences' : 'experiences'}
+                              </Badge>
+                            )}
+                            {candidate.candidate_start_date_availability && (
+                              <Badge variant="outline" className="text-xs">
+                                📅 {candidate.candidate_start_date_availability}
+                              </Badge>
+                            )}
+                          </div>
+                          <div className="flex space-x-2">
+                            {candidate.candidate_phone && (
+                              <Button 
+                                size="sm"
+                                variant="outline"
+                                onClick={() => window.open(`tel:${candidate.candidate_phone}`)}
+                                className="text-purple-600 border-purple-300 hover:bg-purple-50"
+                              >
+                                <Phone className="h-3 w-3 mr-1" />
+                                {language === 'fr' ? 'Appeler' : 'Call'}
+                              </Button>
+                            )}
+                            <Button 
+                              size="sm"
+                              onClick={() => inviteCandidate(candidate)}
+                              className="bg-purple-600 hover:bg-purple-700"
+                            >
+                              <Mail className="h-3 w-3 mr-1" />
+                              {language === 'fr' ? 'Inviter' : 'Invite'}
+                            </Button>
+                          </div>
+                        </div>
+                      </CardContent>
+                    </Card>
+                  ))}
+                  
+                  <div className="text-center pt-2">
+                    <Button 
+                      variant="outline" 
+                      size="sm"
+                      onClick={loadCandidateRecommendations}
+                      className="text-purple-600 border-purple-300 hover:bg-purple-50"
+                    >
+                      {language === 'fr' ? '🔄 Actualiser les recommandations' : '🔄 Refresh Recommendations'}
+                    </Button>
+                  </div>
+                </div>
+              )}
+            </CardContent>
+          </Card>
+        )}
+
         {/* Filter Section */}
         <Card className="mb-8">
           <CardHeader>
