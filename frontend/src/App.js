@@ -2193,6 +2193,43 @@ const EmployerDashboard = () => {
     }
   };
 
+  const inviteCandidate = async (candidateInfo) => {
+    if (!selectedJobForRecommendations) return;
+    
+    try {
+      // Create a pre-filled application for the recommended candidate
+      const selectedJob = employerJobs.find(job => job.id === selectedJobForRecommendations);
+      const inviteMessage = language === 'fr' 
+        ? `Bonjour ${candidateInfo.candidate_name}, nous avons examiné votre profil et pensons que vous pourriez être un excellent candidat pour notre poste de ${selectedJob?.title}. Nous vous invitons à postuler !`
+        : `Hello ${candidateInfo.candidate_name}, we reviewed your profile and think you could be an excellent candidate for our ${selectedJob?.title} position. We invite you to apply!`;
+      
+      // In a real system, this would send an invitation notification
+      alert(language === 'fr' 
+        ? `Invitation envoyée à ${candidateInfo.candidate_name}!` 
+        : `Invitation sent to ${candidateInfo.candidate_name}!`
+      );
+      
+      // Refresh recommendations to show updated status
+      loadCandidateRecommendations();
+    } catch (err) {
+      alert(err.response?.data?.detail || (language === 'fr' ? 'Erreur lors de l\'envoi de l\'invitation' : 'Error sending invitation'));
+    }
+  };
+
+  const getCompatibilityColor = (percentage) => {
+    if (percentage >= 80) return 'text-green-600';
+    if (percentage >= 60) return 'text-blue-600';
+    if (percentage >= 40) return 'text-yellow-600';
+    return 'text-gray-600';
+  };
+
+  const getCompatibilityBadgeColor = (percentage) => {
+    if (percentage >= 80) return 'bg-green-100 text-green-800 border-green-200';
+    if (percentage >= 60) return 'bg-blue-100 text-blue-800 border-blue-200';
+    if (percentage >= 40) return 'bg-yellow-100 text-yellow-800 border-yellow-200';
+    return 'bg-gray-100 text-gray-800 border-gray-200';
+  };
+
   const getStatusBadgeColor = (status) => {
     const statusInfo = applicationStatuses.find(s => s.value === status);
     if (!statusInfo) return 'secondary';
