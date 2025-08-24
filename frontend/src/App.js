@@ -2079,9 +2079,14 @@ const EmployerDashboard = () => {
   const { t, language } = useLanguage();
   const [profile, setProfile] = useState(null);
   const [applications, setApplications] = useState([]);
+  const [recommendedCandidates, setRecommendedCandidates] = useState([]);
   const [stats, setStats] = useState({});
   const [loading, setLoading] = useState(true);
+  const [loadingRecommendations, setLoadingRecommendations] = useState(false);
+  const [showRecommendations, setShowRecommendations] = useState(true);
   const [selectedStatus, setSelectedStatus] = useState('all');
+  const [selectedJobForRecommendations, setSelectedJobForRecommendations] = useState(null);
+  const [employerJobs, setEmployerJobs] = useState([]);
   const [applicationStatuses, setApplicationStatuses] = useState([]);
 
   useEffect(() => {
