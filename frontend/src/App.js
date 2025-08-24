@@ -2098,8 +2098,15 @@ const EmployerDashboard = () => {
     if (profile) {
       loadApplications();
       loadStats();
+      loadEmployerJobs();
     }
   }, [profile, selectedStatus]);
+
+  useEffect(() => {
+    if (selectedJobForRecommendations) {
+      loadCandidateRecommendations();
+    }
+  }, [selectedJobForRecommendations]);
 
   const loadProfile = async () => {
     try {
@@ -2109,6 +2116,34 @@ const EmployerDashboard = () => {
       if (err.response?.status !== 404) {
         console.error('Error loading profile:', err);
       }
+    }
+  };
+
+  const loadEmployerJobs = async () => {
+    try {
+      const response = await apiClient.get('/jobs/my-jobs');
+      setEmployerJobs(response.data);
+      
+      // Auto-select first job for recommendations
+      if (response.data.length > 0 && !selectedJobForRecommendations) {
+        setSelectedJobForRecommendations(response.data[0].id);
+      }
+    } catch (err) {
+      console.error('Error loading employer jobs:', err);
+    }
+  };
+
+  const loadCandidateRecommendations = async () => {
+    if (!selectedJobForRecommendations) return;
+    
+    setLoadingRecommendations(true);
+    try {
+      const response = await apiClient.get(`/matching/suggestions/candidates/${selectedJobForRecommendations}?limit=8`);
+      setRecommendedCandidates(response.data);
+    } catch (err) {
+      console.error('Error loading candidate recommendations:', err);
+    } finally {
+      setLoadingRecommendations(false);
     }
   };
 
