@@ -1707,6 +1707,23 @@ def main():
         except Exception as e:
             print(f"💥 {test_name} crashed: {str(e)}")
     
+    # ========== JOB FAVORITES SYSTEM TESTS ==========
+    print(f"\n⭐ Running Job Favorites System tests...")
+    
+    # Ensure job seeker has job ID for favorites testing
+    if hasattr(employer_tester, 'test_job_id'):
+        tester.test_job_id = employer_tester.test_job_id
+    
+    # Run job favorites tests
+    for test_name, test_func in job_favorites_tests:
+        print(f"\n⭐ Running {test_name} tests...")
+        try:
+            success = test_func()
+            if not success:
+                print(f"⚠️  {test_name} had failures")
+        except Exception as e:
+            print(f"💥 {test_name} crashed: {str(e)}")
+    
     # Test invalid endpoints
     print(f"\n🔍 Running Invalid Endpoints tests...")
     try:
