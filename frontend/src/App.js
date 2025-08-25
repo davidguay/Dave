@@ -122,6 +122,8 @@ const translations = {
     // Dashboard
     hello: 'Bonjour',
     discoverOpportunities: 'Découvrez les opportunités d\'emploi près de chez vous',
+    myAccount: 'Mon Compte',
+    logout: 'Déconnexion',
     filterJobs: 'Filtrer les emplois',
     neighborhood: 'Quartier',
     allNeighborhoods: 'Tous les quartiers',
