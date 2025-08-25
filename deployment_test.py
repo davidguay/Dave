@@ -339,7 +339,7 @@ class DeploymentTester:
             "Authentication Required Test",
             "GET",
             "/profiles/job-seeker",
-            401
+            403  # FastAPI returns 403 for missing auth, not 401
         )
         
         # Restore token
