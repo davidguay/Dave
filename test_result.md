@@ -266,7 +266,12 @@ metadata:
   run_ui: false
 
 test_plan:
-  current_focus: []
+  current_focus:
+    - "Système de favoris pour job seekers"
+    - "Section Mon Compte pour job seekers"
+    - "Historique des candidatures (Mes Candidatures)"
+    - "Gestion des favoris (Mes Favoris)"
+    - "Boutons favoris sur listings d'emplois"
   stuck_tasks: []
   test_all: false
   test_priority: "high_first"
