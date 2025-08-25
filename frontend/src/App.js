@@ -3751,6 +3751,16 @@ const App = () => {
           )
         } 
       />
+      <Route 
+        path="/my-account" 
+        element={
+          user.role === 'job_seeker' ? (
+            <MyAccount />
+          ) : (
+            <Navigate to="/" />
+          )
+        } 
+      />
       <Route path="*" element={<Navigate to="/" />} />
     </Routes>
   );
