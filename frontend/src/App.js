@@ -1373,6 +1373,7 @@ const JobSeekerDashboard = () => {
   };
 
   const loadProfile = async () => {
+    setProfileLoading(true); // Start loading
     try {
       const response = await apiClient.get('/profiles/job-seeker');
       setProfile(response.data);
@@ -1380,6 +1381,10 @@ const JobSeekerDashboard = () => {
       if (err.response?.status !== 404) {
         console.error('Error loading profile:', err);
       }
+      // If 404, profile is null (no profile exists yet)
+      setProfile(null);
+    } finally {
+      setProfileLoading(false); // Finish loading
     }
   };
 
