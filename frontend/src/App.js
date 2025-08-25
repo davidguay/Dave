@@ -1326,6 +1326,7 @@ const JobSeekerDashboard = () => {
   const [recommendedJobs, setRecommendedJobs] = useState([]);
   const [favorites, setFavorites] = useState(new Set());
   const [profile, setProfile] = useState(null);
+  const [profileLoading, setProfileLoading] = useState(true); // Add loading state
   const [loading, setLoading] = useState(true);
   const [loadingRecommendations, setLoadingRecommendations] = useState(false);
   const [showRecommendations, setShowRecommendations] = useState(true);
