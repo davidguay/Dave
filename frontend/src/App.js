@@ -1394,7 +1394,10 @@ const JobSeekerDashboard = () => {
       const favoriteIds = new Set(response.data.map(job => job.id));
       setFavorites(favoriteIds);
     } catch (err) {
-      console.error('Error loading favorites:', err);
+      // Ignore 403/401 errors (user not authenticated yet) and 404 errors (no favorites)
+      if (err.response?.status !== 403 && err.response?.status !== 401 && err.response?.status !== 404) {
+        console.error('Error loading favorites:', err);
+      }
     }
   };
 
