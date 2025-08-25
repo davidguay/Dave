@@ -281,6 +281,8 @@ const translations = {
     // Dashboard
     hello: 'Hello',
     discoverOpportunities: 'Discover job opportunities near you',
+    myAccount: 'My Account',
+    logout: 'Logout',
     filterJobs: 'Filter jobs',
     neighborhood: 'Area',
     allNeighborhoods: 'All areas',
