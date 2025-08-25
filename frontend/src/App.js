@@ -1476,7 +1476,22 @@ const JobSeekerDashboard = () => {
     return 'bg-gray-100 text-gray-800 border-gray-200';
   };
 
-  if (!profile) {
+  // Show loading while checking for profile
+  if (profileLoading) {
+    return (
+      <div className="min-h-screen bg-gray-50 flex items-center justify-center">
+        <div className="text-center">
+          <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-blue-600 mx-auto mb-4"></div>
+          <p className="text-gray-600">
+            {language === 'fr' ? 'Chargement de votre profil...' : 'Loading your profile...'}
+          </p>
+        </div>
+      </div>
+    );
+  }
+
+  // Show profile creation form only if profile doesn't exist AND we're done loading
+  if (!profile && !profileLoading) {
     return <JobSeekerProfileForm onProfileCreated={setProfile} staticData={staticData} />;
   }
 
