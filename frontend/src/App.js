@@ -964,6 +964,346 @@ const RoleSelection = () => {
   );
 };
 
+const MyAccount = () => {
+  const { t, language } = useLanguage();
+  const [activeTab, setActiveTab] = useState('applications');
+  const [applications, setApplications] = useState([]);
+  const [favorites, setFavorites] = useState([]);
+  const [loading, setLoading] = useState(false);
+
+  useEffect(() => {
+    if (activeTab === 'applications') {
+      loadApplications();
+    } else if (activeTab === 'favorites') {
+      loadFavorites();
+    }
+  }, [activeTab]);
+
+  const loadApplications = async () => {
+    setLoading(true);
+    try {
+      const response = await apiClient.get('/applications/my-applications');
+      setApplications(response.data);
+    } catch (err) {
+      console.error('Error loading applications:', err);
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const loadFavorites = async () => {
+    setLoading(true);
+    try {
+      const response = await apiClient.get('/favorites');
+      setFavorites(response.data);
+    } catch (err) {
+      console.error('Error loading favorites:', err);
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const removeFavorite = async (jobId) => {
+    try {
+      await apiClient.delete(`/favorites/${jobId}`);
+      loadFavorites(); // Refresh favorites
+      alert(language === 'fr' ? 'Favori supprimé!' : 'Favorite removed!');
+    } catch (err) {
+      alert(err.response?.data?.detail || (language === 'fr' ? 'Erreur lors de la suppression' : 'Error removing favorite'));
+    }
+  };
+
+  const applyToJob = async (jobId) => {
+    try {
+      await apiClient.post('/applications', { 
+        job_id: jobId,
+        message: language === 'fr' 
+          ? "Je suis très intéressé(e) par cette opportunité!" 
+          : "I am very interested in this opportunity!"
+      });
+      alert(language === 'fr' ? 'Candidature envoyée avec succès!' : 'Application sent successfully!');
+      loadFavorites(); // Refresh to show updated status
+    } catch (err) {
+      alert(err.response?.data?.detail || (language === 'fr' ? 'Erreur lors de la candidature' : 'Error applying to job'));
+    }
+  };
+
+  const getStatusBadgeColor = (status) => {
+    const statusMap = {
+      'pending': 'bg-yellow-100 text-yellow-800',
+      'reviewed': 'bg-blue-100 text-blue-800',
+      'contacted': 'bg-purple-100 text-purple-800',
+      'accepted': 'bg-green-100 text-green-800',
+      'rejected': 'bg-red-100 text-red-800'
+    };
+    return statusMap[status] || 'bg-gray-100 text-gray-800';
+  };
+
+  const getStatusLabel = (status) => {
+    const statusLabels = {
+      'pending': language === 'fr' ? 'En attente' : 'Pending',
+      'reviewed': language === 'fr' ? 'Examiné' : 'Reviewed',
+      'contacted': language === 'fr' ? 'Contacté' : 'Contacted',
+      'accepted': language === 'fr' ? 'Accepté' : 'Accepted',
+      'rejected': language === 'fr' ? 'Refusé' : 'Rejected'
+    };
+    return statusLabels[status] || status;
+  };
+
+  return (
+    <div className="min-h-screen bg-gray-50">
+      <Header />
+      
+      <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+        {/* Header */}
+        <div className="mb-8">
+          <h2 className="text-3xl font-bold text-gray-900 mb-2">
+            {language === 'fr' ? '👤 Mon Compte' : '👤 My Account'}
+          </h2>
+          <p className="text-gray-600">
+            {language === 'fr' 
+              ? 'Suivez vos candidatures et gérez vos emplois favoris'
+              : 'Track your applications and manage your favorite jobs'
+            }
+          </p>
+        </div>
+
+        {/* Tabs */}
+        <div className="mb-8">
+          <div className="border-b border-gray-200">
+            <nav className="flex space-x-8">
+              <button
+                onClick={() => setActiveTab('applications')}
+                className={`py-2 px-1 border-b-2 font-medium text-sm ${
+                  activeTab === 'applications'
+                    ? 'border-blue-500 text-blue-600'
+                    : 'border-transparent text-gray-500 hover:text-gray-700 hover:border-gray-300'
+                }`}
+              >
+                <History className="h-4 w-4 inline mr-2" />
+                {language === 'fr' ? 'Mes Candidatures' : 'My Applications'}
+              </button>
+              <button
+                onClick={() => setActiveTab('favorites')}
+                className={`py-2 px-1 border-b-2 font-medium text-sm ${
+                  activeTab === 'favorites'
+                    ? 'border-purple-500 text-purple-600'
+                    : 'border-transparent text-gray-500 hover:text-gray-700 hover:border-gray-300'
+                }`}
+              >
+                <BookmarkCheck className="h-4 w-4 inline mr-2" />
+                {language === 'fr' ? 'Mes Favoris' : 'My Favorites'}
+              </button>
+            </nav>
+          </div>
+        </div>
+
+        {/* Content */}
+        {loading ? (
+          <div className="text-center py-8">
+            <div className="text-gray-600">
+              {language === 'fr' ? 'Chargement...' : 'Loading...'}
+            </div>
+          </div>
+        ) : (
+          <>
+            {/* Applications Tab */}
+            {activeTab === 'applications' && (
+              <div>
+                {applications.length === 0 ? (
+                  <Card>
+                    <CardContent className="text-center py-12">
+                      <History className="h-16 w-16 text-gray-400 mx-auto mb-4" />
+                      <p className="text-gray-600 text-lg mb-2">
+                        {language === 'fr' ? 'Aucune candidature' : 'No Applications'}
+                      </p>
+                      <p className="text-gray-500">
+                        {language === 'fr' 
+                          ? 'Vous n\'avez pas encore postulé à des emplois'
+                          : 'You haven\'t applied to any jobs yet'
+                        }
+                      </p>
+                    </CardContent>
+                  </Card>
+                ) : (
+                  <div className="space-y-4">
+                    {applications.map((application) => (
+                      <Card key={application.id} className="hover:shadow-md transition-shadow">
+                        <CardContent className="p-6">
+                          <div className="flex justify-between items-start mb-4">
+                            <div>
+                              <h3 className="text-xl font-semibold text-gray-900 mb-2">
+                                {application.job_title}
+                              </h3>
+                              <div className="flex items-center text-sm text-gray-600 mb-2">
+                                <Building className="h-4 w-4 mr-1" />
+                                {application.company_name}
+                                <MapPin className="h-4 w-4 ml-4 mr-1" />
+                                {application.job_neighborhood}
+                              </div>
+                              <p className="text-sm text-gray-700">
+                                {language === 'fr' ? 'Postulé le' : 'Applied on'}: {' '}
+                                {new Date(application.applied_at).toLocaleDateString(language === 'fr' ? 'fr-FR' : 'en-US')}
+                              </p>
+                            </div>
+                            <div className="flex items-center space-x-2">
+                              <Badge className={getStatusBadgeColor(application.status)}>
+                                {getStatusLabel(application.status)}
+                              </Badge>
+                            </div>
+                          </div>
+
+                          {application.job_description && (
+                            <p className="text-sm text-gray-600 mb-3">
+                              {application.job_description.substring(0, 150)}...
+                            </p>
+                          )}
+
+                          {application.company_description && (
+                            <div className="bg-blue-50 border border-blue-200 rounded p-3 mb-3">
+                              <p className="text-xs text-blue-800">
+                                <Building className="h-3 w-3 inline mr-1" />
+                                {application.company_description.substring(0, 100)}...
+                              </p>
+                            </div>
+                          )}
+
+                          <div className="flex space-x-2">
+                            {application.salary_range && (
+                              <Badge variant="outline" className="text-xs">
+                                💰 {application.salary_range}
+                              </Badge>
+                            )}
+                            <Badge variant="outline" className="text-xs">
+                              📋 {application.job_type}
+                            </Badge>
+                          </div>
+                        </CardContent>
+                      </Card>
+                    ))}
+                  </div>
+                )}
+              </div>
+            )}
+
+            {/* Favorites Tab */}
+            {activeTab === 'favorites' && (
+              <div>
+                {favorites.length === 0 ? (
+                  <Card>
+                    <CardContent className="text-center py-12">
+                      <BookmarkCheck className="h-16 w-16 text-gray-400 mx-auto mb-4" />
+                      <p className="text-gray-600 text-lg mb-2">
+                        {language === 'fr' ? 'Aucun favori' : 'No Favorites'}
+                      </p>
+                      <p className="text-gray-500">
+                        {language === 'fr' 
+                          ? 'Ajoutez des emplois à vos favoris pour les retrouver facilement'
+                          : 'Add jobs to your favorites to find them easily'
+                        }
+                      </p>
+                    </CardContent>
+                  </Card>
+                ) : (
+                  <div className="space-y-4">
+                    {favorites.map((job) => (
+                      <Card key={job.id} className="hover:shadow-md transition-shadow">
+                        <CardContent className="p-6">
+                          <div className="flex justify-between items-start mb-4">
+                            <div>
+                              <h3 className="text-xl font-semibold text-gray-900 mb-2">
+                                {job.title}
+                              </h3>
+                              <div className="flex items-center text-sm text-gray-600 mb-2">
+                                <Building className="h-4 w-4 mr-1" />
+                                {job.company_name}
+                                <MapPin className="h-4 w-4 ml-4 mr-1" />
+                                {job.neighborhood}
+                              </div>
+                              <p className="text-sm text-gray-700">
+                                {language === 'fr' ? 'Ajouté aux favoris le' : 'Added to favorites on'}: {' '}
+                                {new Date(job.favorited_at).toLocaleDateString(language === 'fr' ? 'fr-FR' : 'en-US')}
+                              </p>
+                            </div>
+                            <div className="flex items-center space-x-2">
+                              {job.already_applied && (
+                                <Badge className={getStatusBadgeColor(job.application_status)}>
+                                  {getStatusLabel(job.application_status)}
+                                </Badge>
+                              )}
+                            </div>
+                          </div>
+
+                          <p className="text-sm text-gray-600 mb-3">
+                            {job.description.substring(0, 150)}...
+                          </p>
+
+                          {job.company_description && (
+                            <div className="bg-blue-50 border border-blue-200 rounded p-3 mb-3">
+                              <p className="text-xs text-blue-800">
+                                <Building className="h-3 w-3 inline mr-1" />
+                                {job.company_description.substring(0, 100)}...
+                              </p>
+                            </div>
+                          )}
+
+                          <div className="flex justify-between items-center">
+                            <div className="flex space-x-2">
+                              {job.salary_range && (
+                                <Badge variant="outline" className="text-xs">
+                                  💰 {job.salary_range}
+                                </Badge>
+                              )}
+                              {job.benefits_offered && (
+                                <Badge variant="outline" className="text-xs">
+                                  🎁 {language === 'fr' ? 'Avantages' : 'Benefits'}
+                                </Badge>
+                              )}
+                            </div>
+                            <div className="flex space-x-2">
+                              <Button 
+                                variant="outline" 
+                                size="sm"
+                                onClick={() => removeFavorite(job.id)}
+                                className="text-red-600 border-red-300 hover:bg-red-50"
+                              >
+                                <Bookmark className="h-4 w-4 mr-1" />
+                                {language === 'fr' ? 'Retirer' : 'Remove'}
+                              </Button>
+                              {!job.already_applied ? (
+                                <Button 
+                                  size="sm"
+                                  onClick={() => applyToJob(job.id)}
+                                  className="bg-blue-600 hover:bg-blue-700"
+                                >
+                                  <Heart className="h-4 w-4 mr-1" />
+                                  {language === 'fr' ? 'Postuler' : 'Apply'}
+                                </Button>
+                              ) : (
+                                <Button 
+                                  size="sm"
+                                  variant="outline"
+                                  disabled
+                                >
+                                  ✓ {language === 'fr' ? 'Déjà postulé' : 'Already Applied'}
+                                </Button>
+                              )}
+                            </div>
+                          </div>
+                        </CardContent>
+                      </Card>
+                    ))}
+                  </div>
+                )}
+              </div>
+            )}
+          </>
+        )}
+      </div>
+    </div>
+  );
+};
+
 const JobSeekerDashboard = () => {
   const { t, language } = useLanguage();
   const { user } = useAuth();
