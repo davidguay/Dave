@@ -127,7 +127,6 @@ MONTREAL_NEIGHBORHOODS = [
     "Côte-des-Neiges",
     "Notre-Dame-de-Grâce (NDG)",
     "Snowdon",
-    "Hampstead",
     "Town of Mount Royal (TMR)",
     
     # Autres secteurs
