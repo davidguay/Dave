@@ -1378,6 +1378,7 @@ const JobSeekerDashboard = () => {
       const response = await apiClient.get('/profiles/job-seeker');
       setProfile(response.data);
     } catch (err) {
+      // Only log errors that are not 404 (no profile exists is normal)
       if (err.response?.status !== 404) {
         console.error('Error loading profile:', err);
       }
