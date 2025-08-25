@@ -19,10 +19,12 @@ import re
 ROOT_DIR = Path(__file__).parent
 load_dotenv(ROOT_DIR / '.env')
 
-# MongoDB connection
-mongo_url = os.environ['MONGO_URL']
+# MongoDB connection with production-ready configuration
+mongo_url = os.environ.get('MONGO_URL', 'mongodb://localhost:27017')
+database_name = os.environ.get('DATABASE_NAME', os.environ.get('DB_NAME', 'jobcite_prod'))
+
 client = AsyncIOMotorClient(mongo_url)
-db = client[os.environ['DB_NAME']]
+db = client[database_name]
 
 # Create the main app without a prefix
 app = FastAPI(title="Job Cité API")
