@@ -250,6 +250,15 @@ class JobApplicationStatusUpdate(BaseModel):
     status: str  # pending, reviewed, contacted, accepted, rejected
     employer_notes: Optional[str] = None
 
+class JobFavorite(BaseModel):
+    id: str = Field(default_factory=lambda: str(uuid.uuid4()))
+    job_seeker_id: str
+    job_id: str
+    created_at: datetime = Field(default_factory=datetime.utcnow)
+
+class JobFavoriteCreate(BaseModel):
+    job_id: str
+
 # Matching Algorithm Functions
 def calculate_geographic_compatibility(job_seeker_neighborhoods: List[str], job_neighborhood: str) -> float:
     """Calculate geographic compatibility score (0-1)"""
