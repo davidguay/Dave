@@ -235,7 +235,7 @@ frontend:
   - task: "Historique des candidatures (Mes Candidatures)"
     implemented: true
     working: true
-    file: "/app/frontend/src/App.js"
+    file: "/app/backend/server.py"
     stuck_count: 0
     priority: "high"
     needs_retesting: false
@@ -246,6 +246,9 @@ frontend:
       - working: true
         agent: "testing"
         comment: "TESTED: Application history implementation is complete and well-structured. Code shows proper status badge mapping (lines 1046-1066), status labels in both languages, and comprehensive application display with job details, company info, and dates. Backend endpoint /applications/my-applications exists. Implementation appears solid despite authentication testing limitations."
+      - working: true
+        agent: "testing"
+        comment: "BACKEND TESTED: Enhanced Applications Endpoint FULLY FUNCTIONAL! ✅ GET /api/applications/my-applications working perfectly with complete data enrichment ✅ All required fields present (7/7): job_title, job_description, job_neighborhood, job_type, salary_range, company_name, company_description ✅ Proper sorting by applied_at date (most recent first) ✅ Complete job details and company information included ✅ Application status tracking working correctly. Backend provides all necessary data for frontend application history display."
 
   - task: "Gestion des favoris (Mes Favoris)"
     implemented: true
