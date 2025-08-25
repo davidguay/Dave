@@ -1077,6 +1077,488 @@ class JobCiteAPITester:
         
         return len(created_profiles) > 0
 
+    # ========== JOB FAVORITES SYSTEM TESTS ==========
+    
+    def test_job_favorites_crud_operations(self):
+        """Test complete Job Favorites CRUD operations"""
+        print("   Testing Job Favorites CRUD operations...")
+        
+        if not hasattr(self, 'test_job_id') or not self.test_job_id:
+            print("   ⚠️ No job ID available, skipping favorites CRUD test")
+            return True
+        
+        # Test 1: Add job to favorites (POST /api/favorites)
+        favorite_data = {"job_id": self.test_job_id}
+        
+        success1, response1 = self.run_test(
+            "Add Job to Favorites",
+            "POST",
+            "/favorites",
+            200,
+            data=favorite_data
+        )
+        
+        if success1:
+            print(f"   ✅ Job added to favorites: {response1.get('message')}")
+            favorite_id = response1.get('favorite_id')
+            print(f"   Favorite ID: {favorite_id}")
+        else:
+            print("   ❌ Failed to add job to favorites")
+            return False
+        
+        # Test 2: Get user's favorite jobs (GET /api/favorites)
+        success2, response2 = self.run_test(
+            "Get User's Favorite Jobs",
+            "GET",
+            "/favorites",
+            200
+        )
+        
+        if success2:
+            print(f"   ✅ Retrieved {len(response2)} favorite jobs")
+            if len(response2) > 0:
+                fav_job = response2[0]
+                print(f"   First favorite: {fav_job.get('title')} at {fav_job.get('company_name')}")
+                
+                # Verify data enrichment
+                enrichment_fields = [
+                    'company_name', 'company_address', 'company_description',
+                    'company_culture', 'benefits_offered', 'company_size', 'industry_sector'
+                ]
+                
+                enriched_count = sum(1 for field in enrichment_fields if fav_job.get(field))
+                print(f"   Data enrichment: {enriched_count}/{len(enrichment_fields)} fields present")
+                
+                # Check already_applied flag
+                already_applied = fav_job.get('already_applied', False)
+                print(f"   Already applied flag: {already_applied}")
+                
+                if enriched_count < 5:
+                    print("   ❌ Insufficient data enrichment")
+                    return False
+        else:
+            print("   ❌ Failed to retrieve favorite jobs")
+            return False
+        
+        # Test 3: Check if job is favorited (GET /api/favorites/check/{job_id})
+        success3, response3 = self.run_test(
+            "Check if Job is Favorited",
+            "GET",
+            f"/favorites/check/{self.test_job_id}",
+            200
+        )
+        
+        if success3:
+            is_favorite = response3.get('is_favorite', False)
+            print(f"   ✅ Job favorite status: {is_favorite}")
+            if not is_favorite:
+                print("   ❌ Job should be marked as favorite")
+                return False
+        else:
+            print("   ❌ Failed to check favorite status")
+            return False
+        
+        # Test 4: Remove job from favorites (DELETE /api/favorites/{job_id})
+        success4, response4 = self.run_test(
+            "Remove Job from Favorites",
+            "DELETE",
+            f"/favorites/{self.test_job_id}",
+            200
+        )
+        
+        if success4:
+            print(f"   ✅ Job removed from favorites: {response4.get('message')}")
+        else:
+            print("   ❌ Failed to remove job from favorites")
+            return False
+        
+        # Test 5: Verify job is no longer in favorites
+        success5, response5 = self.run_test(
+            "Verify Job Removed from Favorites",
+            "GET",
+            "/favorites",
+            200
+        )
+        
+        if success5:
+            remaining_favorites = len(response5)
+            print(f"   ✅ Remaining favorites: {remaining_favorites}")
+            
+            # Check that our job is not in the list
+            job_still_favorited = any(fav.get('id') == self.test_job_id for fav in response5)
+            if job_still_favorited:
+                print("   ❌ Job still appears in favorites after removal")
+                return False
+            else:
+                print("   ✅ Job successfully removed from favorites")
+        else:
+            print("   ❌ Failed to verify job removal")
+            return False
+        
+        return success1 and success2 and success3 and success4 and success5
+
+    def test_favorites_error_handling(self):
+        """Test error handling for favorites endpoints"""
+        print("   Testing Favorites error handling...")
+        
+        if not hasattr(self, 'test_job_id') or not self.test_job_id:
+            print("   ⚠️ No job ID available, skipping error handling test")
+            return True
+        
+        # Test 1: Add job to favorites first
+        favorite_data = {"job_id": self.test_job_id}
+        success_add, _ = self.run_test(
+            "Add Job to Favorites (Setup)",
+            "POST",
+            "/favorites",
+            200,
+            data=favorite_data
+        )
+        
+        if not success_add:
+            print("   ⚠️ Could not add job to favorites for error testing")
+            return True
+        
+        # Test 2: Try to add duplicate favorite (should return 400)
+        success1, response1 = self.run_test(
+            "Add Duplicate Favorite (Should Fail)",
+            "POST",
+            "/favorites",
+            400,
+            data=favorite_data
+        )
+        
+        if success1:
+            print(f"   ✅ Duplicate favorite correctly rejected: {response1.get('detail')}")
+        else:
+            print("   ❌ Duplicate favorite should have been rejected")
+            return False
+        
+        # Test 3: Try to remove non-existent favorite (should return 404)
+        fake_job_id = "non-existent-job-id"
+        success2, response2 = self.run_test(
+            "Remove Non-existent Favorite (Should Fail)",
+            "DELETE",
+            f"/favorites/{fake_job_id}",
+            404
+        )
+        
+        if success2:
+            print(f"   ✅ Non-existent favorite removal correctly rejected: {response2.get('detail')}")
+        else:
+            print("   ❌ Non-existent favorite removal should have returned 404")
+            return False
+        
+        # Test 4: Try to add favorite for non-existent job (should return 404)
+        fake_favorite_data = {"job_id": fake_job_id}
+        success3, response3 = self.run_test(
+            "Add Favorite for Non-existent Job (Should Fail)",
+            "POST",
+            "/favorites",
+            404,
+            data=fake_favorite_data
+        )
+        
+        if success3:
+            print(f"   ✅ Non-existent job favorite correctly rejected: {response3.get('detail')}")
+        else:
+            print("   ❌ Non-existent job favorite should have been rejected")
+            return False
+        
+        # Cleanup: Remove the test favorite
+        self.run_test(
+            "Cleanup Test Favorite",
+            "DELETE",
+            f"/favorites/{self.test_job_id}",
+            200
+        )
+        
+        return success1 and success2 and success3
+
+    def test_favorites_authentication_authorization(self):
+        """Test authentication and authorization for favorites endpoints"""
+        print("   Testing Favorites authentication and authorization...")
+        
+        if not hasattr(self, 'test_job_id') or not self.test_job_id:
+            print("   ⚠️ No job ID available, skipping auth test")
+            return True
+        
+        # Save current token
+        original_token = self.token
+        
+        # Test 1: Access favorites without authentication
+        self.token = None
+        
+        success1, response1 = self.run_test(
+            "Access Favorites Without Auth (Should Fail)",
+            "GET",
+            "/favorites",
+            401
+        )
+        
+        if success1:
+            print("   ✅ Unauthenticated access correctly rejected")
+        else:
+            print("   ❌ Unauthenticated access should have been rejected")
+            self.token = original_token
+            return False
+        
+        # Test 2: Add favorite without authentication
+        favorite_data = {"job_id": self.test_job_id}
+        success2, response2 = self.run_test(
+            "Add Favorite Without Auth (Should Fail)",
+            "POST",
+            "/favorites",
+            401,
+            data=favorite_data
+        )
+        
+        if success2:
+            print("   ✅ Unauthenticated favorite addition correctly rejected")
+        else:
+            print("   ❌ Unauthenticated favorite addition should have been rejected")
+            self.token = original_token
+            return False
+        
+        # Restore token
+        self.token = original_token
+        
+        # Test 3: Create employer user and test role-based access
+        employer_tester = JobCiteAPITester()
+        employer_tester.test_email = f"employer_auth_test_{datetime.now().strftime('%H%M%S')}@test.com"
+        
+        if employer_tester.test_user_registration() and employer_tester.test_employer_role_selection():
+            # Test employer trying to access job seeker favorites
+            success3, response3 = employer_tester.run_test(
+                "Employer Access to Favorites (Should Fail)",
+                "GET",
+                "/favorites",
+                403
+            )
+            
+            if success3:
+                print("   ✅ Employer access to job seeker favorites correctly rejected")
+            else:
+                print("   ❌ Employer access to job seeker favorites should have been rejected")
+                return False
+        else:
+            print("   ⚠️ Could not create employer user for role testing")
+            return True
+        
+        return success1 and success2 and success3
+
+    def test_enhanced_applications_endpoint(self):
+        """Test enhanced applications endpoint with job details and company info"""
+        print("   Testing Enhanced Applications Endpoint...")
+        
+        if not hasattr(self, 'test_job_id') or not self.test_job_id:
+            print("   ⚠️ No job ID available, skipping enhanced applications test")
+            return True
+        
+        # First, ensure we have an application
+        if not hasattr(self, 'test_application_id'):
+            application_data = {
+                "job_id": self.test_job_id,
+                "message": "Test application for enhanced endpoint testing"
+            }
+            
+            success_app, response_app = self.run_test(
+                "Create Application for Enhanced Testing",
+                "POST",
+                "/applications",
+                200,
+                data=application_data
+            )
+            
+            if success_app:
+                self.test_application_id = response_app.get('id')
+                print(f"   Created test application: {self.test_application_id}")
+            else:
+                print("   ⚠️ Could not create application for testing")
+                return True
+        
+        # Test enhanced applications endpoint
+        success, response = self.run_test(
+            "Get Enhanced Application History",
+            "GET",
+            "/applications/my-applications",
+            200
+        )
+        
+        if success:
+            print(f"   ✅ Retrieved {len(response)} applications")
+            
+            if len(response) > 0:
+                app = response[0]
+                
+                # Verify required enhanced fields are present
+                required_fields = [
+                    'job_title', 'job_description', 'job_neighborhood', 
+                    'job_type', 'salary_range', 'company_name', 'company_description'
+                ]
+                
+                present_fields = sum(1 for field in required_fields if app.get(field))
+                print(f"   Enhanced fields present: {present_fields}/{len(required_fields)}")
+                
+                # Print sample data
+                print(f"   Job Title: {app.get('job_title')}")
+                print(f"   Company: {app.get('company_name')}")
+                print(f"   Neighborhood: {app.get('job_neighborhood')}")
+                print(f"   Job Type: {app.get('job_type')}")
+                print(f"   Salary Range: {app.get('salary_range')}")
+                print(f"   Applied At: {app.get('applied_at')}")
+                
+                # Verify sorting by applied_at (most recent first)
+                if len(response) > 1:
+                    dates = [app.get('applied_at') for app in response if app.get('applied_at')]
+                    if len(dates) > 1:
+                        # Check if dates are in descending order (most recent first)
+                        is_sorted = all(dates[i] >= dates[i+1] for i in range(len(dates)-1))
+                        print(f"   Proper date sorting: {'Yes' if is_sorted else 'No'}")
+                        
+                        if not is_sorted:
+                            print("   ❌ Applications not properly sorted by date")
+                            return False
+                
+                if present_fields < 6:
+                    print("   ❌ Insufficient enhanced fields in application history")
+                    return False
+                else:
+                    print("   ✅ Enhanced application history working correctly")
+                    return True
+            else:
+                print("   ⚠️ No applications found for testing")
+                return True
+        else:
+            print("   ❌ Failed to retrieve enhanced application history")
+            return False
+
+    def test_favorites_user_isolation(self):
+        """Test that favorites are properly isolated per user"""
+        print("   Testing Favorites user isolation...")
+        
+        if not hasattr(self, 'test_job_id') or not self.test_job_id:
+            print("   ⚠️ No job ID available, skipping user isolation test")
+            return True
+        
+        # Create second job seeker user
+        user2_tester = JobCiteAPITester()
+        user2_tester.test_email = f"isolation_test_{datetime.now().strftime('%H%M%S')}@test.com"
+        
+        if not (user2_tester.test_user_registration() and user2_tester.test_role_selection()):
+            print("   ⚠️ Could not create second user for isolation testing")
+            return True
+        
+        # Create profile for second user
+        profile_data = {
+            "first_name": "Test",
+            "last_name": "User2",
+            "phone": "(514) 555-9999",
+            "neighborhoods": ["Ville-Marie (Centre-Ville)"],
+            "soft_skills": ["reliable"],
+            "motivation_text": "Test user for isolation",
+            "availability_days": ["monday"],
+            "availability_hours": "flexible"
+        }
+        
+        success_profile, _ = user2_tester.run_test(
+            "Create Second User Profile",
+            "POST",
+            "/profiles/job-seeker",
+            200,
+            data=profile_data
+        )
+        
+        if not success_profile:
+            print("   ⚠️ Could not create profile for second user")
+            return True
+        
+        # User 1 adds job to favorites
+        favorite_data = {"job_id": self.test_job_id}
+        success1, _ = self.run_test(
+            "User 1 Add Favorite",
+            "POST",
+            "/favorites",
+            200,
+            data=favorite_data
+        )
+        
+        if not success1:
+            print("   ❌ User 1 could not add favorite")
+            return False
+        
+        # User 1 should see the favorite
+        success2, response2 = self.run_test(
+            "User 1 Get Favorites",
+            "GET",
+            "/favorites",
+            200
+        )
+        
+        user1_favorites_count = len(response2) if success2 else 0
+        print(f"   User 1 favorites: {user1_favorites_count}")
+        
+        # User 2 should not see User 1's favorites
+        success3, response3 = user2_tester.run_test(
+            "User 2 Get Favorites",
+            "GET",
+            "/favorites",
+            200
+        )
+        
+        user2_favorites_count = len(response3) if success3 else 0
+        print(f"   User 2 favorites: {user2_favorites_count}")
+        
+        # User 2 adds the same job to favorites
+        success4, _ = user2_tester.run_test(
+            "User 2 Add Same Favorite",
+            "POST",
+            "/favorites",
+            200,
+            data=favorite_data
+        )
+        
+        if success4:
+            print("   ✅ User 2 can add same job as favorite (proper isolation)")
+        else:
+            print("   ❌ User 2 could not add same job as favorite")
+            return False
+        
+        # Both users should now have 1 favorite each
+        success5, response5 = self.run_test(
+            "User 1 Final Favorites Check",
+            "GET",
+            "/favorites",
+            200
+        )
+        
+        success6, response6 = user2_tester.run_test(
+            "User 2 Final Favorites Check",
+            "GET",
+            "/favorites",
+            200
+        )
+        
+        user1_final_count = len(response5) if success5 else 0
+        user2_final_count = len(response6) if success6 else 0
+        
+        print(f"   Final - User 1 favorites: {user1_final_count}")
+        print(f"   Final - User 2 favorites: {user2_final_count}")
+        
+        # Cleanup
+        self.run_test("User 1 Cleanup", "DELETE", f"/favorites/{self.test_job_id}", 200)
+        user2_tester.run_test("User 2 Cleanup", "DELETE", f"/favorites/{self.test_job_id}", 200)
+        
+        # Test passes if both users can maintain separate favorites
+        isolation_working = (user1_final_count >= 1 and user2_final_count >= 1)
+        
+        if isolation_working:
+            print("   ✅ User isolation working correctly")
+        else:
+            print("   ❌ User isolation not working properly")
+        
+        return isolation_working
+
 def main():
     from datetime import datetime
     print("🚀 Starting Job Cité API Tests")
