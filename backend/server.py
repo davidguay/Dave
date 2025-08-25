@@ -1266,6 +1266,24 @@ async def get_application_statuses():
         {"value": "rejected", "label_fr": "Refusé", "label_en": "Rejected", "color": "red"}
     ]
 
+# Health check endpoint for deployment
+@app.get("/health")
+async def health_check():
+    """Health check endpoint for deployment monitoring"""
+    try:
+        # Check MongoDB connection
+        await client.admin.command('ping')
+        mongodb_status = "healthy"
+    except Exception as e:
+        mongodb_status = f"unhealthy: {str(e)}"
+    
+    return {
+        "status": "healthy" if mongodb_status == "healthy" else "unhealthy",
+        "mongodb": mongodb_status,
+        "database": database_name,
+        "service": "Job Cité API"
+    }
+
 # Health check
 @api_router.get("/health")
 async def health_check():
