@@ -32,8 +32,8 @@ app = FastAPI(title="Job Cité API")
 # Create a router with the /api prefix
 api_router = APIRouter(prefix="/api")
 
-# JWT Configuration
-SECRET_KEY = "job-cite-secret-2024"  # In production, use environment variable
+# JWT Configuration - Production ready
+SECRET_KEY = os.environ.get("JWT_SECRET_KEY", "job-cite-secret-2024-fallback")
 ALGORITHM = "HS256"
 security = HTTPBearer()
 
