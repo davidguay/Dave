@@ -526,6 +526,17 @@ const Header = () => {
             
             {user && (
               <div className="flex items-center space-x-4">
+                {user.role === 'job_seeker' && (
+                  <Button 
+                    variant="ghost" 
+                    size="sm"
+                    onClick={() => navigate('/my-account')}
+                    className="flex items-center space-x-1"
+                  >
+                    <User className="h-4 w-4" />
+                    <span>{t('myAccount')}</span>
+                  </Button>
+                )}
                 <div className="text-sm text-gray-700">
                   {t('hello')}, {user.email}
                 </div>
@@ -534,7 +545,7 @@ const Header = () => {
                   size="sm"
                   onClick={logout}
                 >
-                  Déconnexion
+                  {t('logout')}
                 </Button>
               </div>
             )}
