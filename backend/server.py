@@ -26,8 +26,24 @@ database_name = os.environ.get('DATABASE_NAME', os.environ.get('DB_NAME', 'jobci
 client = AsyncIOMotorClient(mongo_url)
 db = client[database_name]
 
+# Health check function for MongoDB connection
+async def check_mongodb_connection():
+    """Check if MongoDB connection is working"""
+    try:
+        await client.admin.command('ping')
+        print(f"✅ MongoDB connected successfully to database: {database_name}")
+        return True
+    except Exception as e:
+        print(f"❌ MongoDB connection failed: {e}")
+        return False
+
 # Create the main app without a prefix
 app = FastAPI(title="Job Cité API")
+
+# Startup event to check MongoDB connection
+@app.on_event("startup")
+async def startup_event():
+    await check_mongodb_connection()
 
 # Create a router with the /api prefix
 api_router = APIRouter(prefix="/api")
