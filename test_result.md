@@ -301,7 +301,6 @@ metadata:
 test_plan:
   current_focus: []
   stuck_tasks:
-    - "Système de favoris pour job seekers"
     - "Section Mon Compte pour job seekers"
   test_all: false
   test_priority: "high_first"
