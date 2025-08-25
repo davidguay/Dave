@@ -744,23 +744,148 @@ async def get_my_applications(current_user: User = Depends(get_current_user)):
     if not profile:
         return []
     
-    applications = await db.job_applications.find({"job_seeker_id": profile["id"]}).to_list(100)
+    applications = await db.job_applications.find({"job_seeker_id": profile["id"]}).sort("applied_at", -1).to_list(100)
     
-    # Enrich with job info and remove MongoDB ObjectId
-    enriched_applications = []
+    # Enrich with job info and employer info
     for app in applications:
-        # Remove MongoDB ObjectId
         if '_id' in app:
             del app['_id']
-            
+        
         job = await db.jobs.find_one({"id": app["job_id"]})
         if job:
             app["job_title"] = job["title"]
-            app["company_name"] = job.get("company_name", "Unknown Company")
-        
-        enriched_applications.append(app)
+            app["job_description"] = job.get("description")
+            app["job_neighborhood"] = job.get("neighborhood")
+            app["job_type"] = job.get("job_type")
+            app["salary_range"] = job.get("salary_range")
+            
+            # Get employer info
+            employer = await db.employer_profiles.find_one({"id": job["employer_id"]})
+            if employer:
+                app["company_name"] = employer["company_name"]
+                app["company_description"] = employer.get("description")
     
-    return enriched_applications
+    return applications
+
+# Job Favorites routes
+@api_router.post("/favorites")
+async def add_job_to_favorites(favorite_data: JobFavoriteCreate, current_user: User = Depends(get_current_user)):
+    if current_user.role != UserRole.JOB_SEEKER:
+        raise HTTPException(status_code=403, detail="Access denied")
+    
+    # Get job seeker profile
+    profile = await db.job_seeker_profiles.find_one({"user_id": current_user.id})
+    if not profile:
+        raise HTTPException(status_code=400, detail="Job seeker profile required")
+    
+    # Check if job exists
+    job = await db.jobs.find_one({"id": favorite_data.job_id})
+    if not job:
+        raise HTTPException(status_code=404, detail="Job not found")
+    
+    # Check if already in favorites
+    existing = await db.job_favorites.find_one({
+        "job_seeker_id": profile["id"],
+        "job_id": favorite_data.job_id
+    })
+    if existing:
+        raise HTTPException(status_code=400, detail="Job already in favorites")
+    
+    favorite = JobFavorite(
+        job_seeker_id=profile["id"],
+        **favorite_data.dict()
+    )
+    await db.job_favorites.insert_one(favorite.dict())
+    
+    return {"message": "Job added to favorites", "favorite_id": favorite.id}
+
+@api_router.delete("/favorites/{job_id}")
+async def remove_job_from_favorites(job_id: str, current_user: User = Depends(get_current_user)):
+    if current_user.role != UserRole.JOB_SEEKER:
+        raise HTTPException(status_code=403, detail="Access denied")
+    
+    # Get job seeker profile
+    profile = await db.job_seeker_profiles.find_one({"user_id": current_user.id})
+    if not profile:
+        raise HTTPException(status_code=400, detail="Job seeker profile required")
+    
+    # Remove from favorites
+    result = await db.job_favorites.delete_one({
+        "job_seeker_id": profile["id"],
+        "job_id": job_id
+    })
+    
+    if result.deleted_count == 0:
+        raise HTTPException(status_code=404, detail="Job not found in favorites")
+    
+    return {"message": "Job removed from favorites"}
+
+@api_router.get("/favorites")
+async def get_my_favorites(current_user: User = Depends(get_current_user)):
+    if current_user.role != UserRole.JOB_SEEKER:
+        raise HTTPException(status_code=403, detail="Access denied")
+    
+    profile = await db.job_seeker_profiles.find_one({"user_id": current_user.id})
+    if not profile:
+        return []
+    
+    favorites = await db.job_favorites.find({"job_seeker_id": profile["id"]}).sort("created_at", -1).to_list(100)
+    
+    # Enrich with job and employer info
+    enriched_favorites = []
+    for fav in favorites:
+        if '_id' in fav:
+            del fav['_id']
+        
+        job = await db.jobs.find_one({"id": fav["job_id"]})
+        if job:
+            # Remove MongoDB ObjectId from job
+            if '_id' in job:
+                del job['_id']
+            
+            # Add favorite metadata
+            job["favorited_at"] = fav["created_at"]
+            job["favorite_id"] = fav["id"]
+            
+            # Enrich with employer info
+            employer = await db.employer_profiles.find_one({"id": job["employer_id"]})
+            if employer:
+                job["company_name"] = employer["company_name"]
+                job["company_address"] = employer["address"]
+                job["company_description"] = employer.get("description")
+                job["company_culture"] = employer.get("company_culture")
+                job["benefits_offered"] = employer.get("benefits_offered")
+                job["company_size"] = employer.get("company_size")
+                job["industry_sector"] = employer.get("industry_sector")
+            
+            # Check if already applied
+            existing_application = await db.job_applications.find_one({
+                "job_seeker_id": profile["id"],
+                "job_id": job["id"]
+            })
+            job["already_applied"] = existing_application is not None
+            if existing_application:
+                job["application_status"] = existing_application.get("status", "pending")
+            
+            enriched_favorites.append(job)
+    
+    return enriched_favorites
+
+@api_router.get("/favorites/check/{job_id}")
+async def check_if_job_is_favorite(job_id: str, current_user: User = Depends(get_current_user)):
+    if current_user.role != UserRole.JOB_SEEKER:
+        raise HTTPException(status_code=403, detail="Access denied")
+    
+    profile = await db.job_seeker_profiles.find_one({"user_id": current_user.id})
+    if not profile:
+        return {"is_favorite": False}
+    
+    favorite = await db.job_favorites.find_one({
+        "job_seeker_id": profile["id"],
+        "job_id": job_id
+    })
+    
+    return {"is_favorite": favorite is not None}
 
 @api_router.get("/applications/employer")
 async def get_employer_applications(current_user: User = Depends(get_current_user)):
