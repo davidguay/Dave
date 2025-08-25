@@ -1325,6 +1325,7 @@ const JobSeekerDashboard = () => {
     loadStaticData();
     loadProfile();
     loadJobs();
+    loadFavorites();
   }, []);
 
   useEffect(() => {
@@ -1366,6 +1367,16 @@ const JobSeekerDashboard = () => {
     }
   };
 
+  const loadFavorites = async () => {
+    try {
+      const response = await apiClient.get('/favorites');
+      const favoriteIds = new Set(response.data.map(job => job.id));
+      setFavorites(favoriteIds);
+    } catch (err) {
+      console.error('Error loading favorites:', err);
+    }
+  };
+
   const loadRecommendations = async () => {
     if (!user?.id) return;
     
@@ -1393,6 +1404,24 @@ const JobSeekerDashboard = () => {
       console.error('Error loading jobs:', err);
     } finally {
       setLoading(false);
+    }
+  };
+
+  const toggleFavorite = async (jobId) => {
+    try {
+      if (favorites.has(jobId)) {
+        await apiClient.delete(`/favorites/${jobId}`);
+        setFavorites(prev => {
+          const newFavorites = new Set(prev);
+          newFavorites.delete(jobId);
+          return newFavorites;
+        });
+      } else {
+        await apiClient.post('/favorites', { job_id: jobId });
+        setFavorites(prev => new Set(prev).add(jobId));
+      }
+    } catch (err) {
+      alert(err.response?.data?.detail || (language === 'fr' ? 'Erreur lors de la gestion des favoris' : 'Error managing favorites'));
     }
   };
 
