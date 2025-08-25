@@ -1593,14 +1593,35 @@ const JobSeekerDashboard = () => {
                               </Badge>
                             )}
                           </div>
-                          <Button 
-                            size="sm"
-                            onClick={() => applyToJob(job.id)}
-                            className="bg-blue-600 hover:bg-blue-700"
-                          >
-                            <Heart className="h-4 w-4 mr-1" />
-                            {language === 'fr' ? 'Postuler' : 'Apply'}
-                          </Button>
+                          <div className="flex space-x-2">
+                            <Button 
+                              variant="outline"
+                              size="sm"
+                              onClick={() => toggleFavorite(job.id)}
+                              className={favorites.has(job.id) 
+                                ? "text-purple-600 border-purple-300 bg-purple-50" 
+                                : "text-gray-600 border-gray-300 hover:bg-gray-50"
+                              }
+                            >
+                              {favorites.has(job.id) ? (
+                                <BookmarkCheck className="h-4 w-4 mr-1" />
+                              ) : (
+                                <Bookmark className="h-4 w-4 mr-1" />
+                              )}
+                              {favorites.has(job.id) 
+                                ? (language === 'fr' ? 'Favori' : 'Saved') 
+                                : (language === 'fr' ? 'Sauver' : 'Save')
+                              }
+                            </Button>
+                            <Button 
+                              size="sm"
+                              onClick={() => applyToJob(job.id)}
+                              className="bg-blue-600 hover:bg-blue-700"
+                            >
+                              <Heart className="h-4 w-4 mr-1" />
+                              {language === 'fr' ? 'Postuler' : 'Apply'}
+                            </Button>
+                          </div>
                         </div>
                       </CardContent>
                     </Card>
