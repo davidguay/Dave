@@ -1613,6 +1613,15 @@ def main():
         ("Comprehensive Matching Workflow", tester.test_comprehensive_matching_workflow)
     ]
     
+    # Job Favorites System Tests
+    job_favorites_tests = [
+        ("Job Favorites CRUD Operations", tester.test_job_favorites_crud_operations),
+        ("Favorites Error Handling", tester.test_favorites_error_handling),
+        ("Favorites Authentication & Authorization", tester.test_favorites_authentication_authorization),
+        ("Enhanced Applications Endpoint", tester.test_enhanced_applications_endpoint),
+        ("Favorites User Isolation", tester.test_favorites_user_isolation)
+    ]
+    
     # Run job seeker tests
     for test_name, test_func in test_sequence:
         print(f"\n📋 Running {test_name} tests...")
