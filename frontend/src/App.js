@@ -907,7 +907,7 @@ const RoleSelection = () => {
   const selectRole = async (role) => {
     setLoading(true);
     try {
-      await apiClient.post('/api/auth/select-role', { role });
+      await apiClient.post('/auth/select-role', { role });
       setUser({ ...user, role });
       navigate('/');
     } catch (err) {
