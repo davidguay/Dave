@@ -574,7 +574,7 @@ const RoleSelectionLanding = ({ onRoleSelect }) => {
     setLoginError('');
 
     try {
-      const response = await apiClient.post('/api/auth/login', loginData);
+      const response = await apiClient.post('/auth/login', loginData);
       login(response.data.access_token, response.data.user);
     } catch (err) {
       setLoginError(err.response?.data?.detail || 'Erreur de connexion');
