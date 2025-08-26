@@ -810,7 +810,7 @@ const AuthForm = ({ role, onBack, onAuthSuccess }) => {
       // If registering, automatically set the role
       if (!isLogin) {
         const token = response.data.access_token;
-        await apiClient.post('/api/auth/select-role', { role }, {
+        await apiClient.post('/auth/select-role', { role }, {
           headers: { Authorization: `Bearer ${token}` }
         });
       }
